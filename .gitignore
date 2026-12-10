@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+*.bak
+
+# Generated review output
+tools/stops_review.csv
+
+# Operating system files
+.DS_Store
+Thumbs.db

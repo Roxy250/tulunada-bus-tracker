@@ -1,0 +1,112 @@
+[
+  {
+    "route": "Mangalore - Karkala",
+    "buses": [
+      {
+        "name": "Vishal",
+        "stops": [
+          {
+            "stop": "Mangalore",
+            "time": "06:50"
+          },
+          {
+            "stop": "Nitte",
+            "time": "08:10"
+          },
+          {
+            "stop": "Karkala",
+            "time": "08:30"
+          }
+        ]
+      },
+      {
+        "name": "Padmambikaa",
+        "stops": [
+          {
+            "stop": "Mangalore",
+            "time": "06:00"
+          },
+          {
+            "stop": "Haleangady",
+            "time": "06:46"
+          },
+          {
+            "stop": "Belman",
+            "time": "07:26"
+          },
+          {
+            "stop": "Karkala",
+            "time": "07:46"
+          }
+        ]
+      },
+      {
+        "name": "Vishal",
+        "stops": [
+          {
+            "stop": "Haleyanagdi",
+            "time": "10:39"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "route": "Karkala - Mangalore",
+    "buses": [
+      {
+        "name": "Vishal",
+        "stops": [
+          {
+            "stop": "Karkala",
+            "time": "05:25"
+          },
+          {
+            "stop": "Mangalore",
+            "time": "07:05"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "route": "Mangalore - Udupi",
+    "buses": [
+      {
+        "name": "Reshma",
+        "stops": [
+          {
+            "stop": "Mangalore",
+            "time": "14:58"
+          },
+          {
+            "stop": "Udupi",
+            "time": "16:00"
+          }
+        ]
+      },
+      {
+        "name": "Durgamba",
+        "stops": [
+          {
+            "stop": "Udupi",
+            "time": "17:22"
+          },
+          {
+            "stop": "Mangalore",
+            "time": "18:30"
+          }
+        ]
+      },
+      {
+        "name": "Vishal",
+        "stops": [
+          {
+            "stop": "Haleyanagdi",
+            "time": "10:40"
+          }
+        ]
+      }
+    ]
+  }
+]

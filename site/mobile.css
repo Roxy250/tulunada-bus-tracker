@@ -1,0 +1,123 @@
+/* Phone UI (max-width: 480px): map on top, draggable bottom sheet. Cards/schematic live in shared.css. */
+.m-app { display: none; }
+
+@media (max-width: 480px) {
+  html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; overscroll-behavior: none; }
+  body { position: fixed; inset: 0; background: var(--m-bg); }
+  .dash { display: none !important; }
+
+  .m-app {
+    display: block;
+    position: fixed;
+    inset: 0;
+    --sheet-top: 50dvh;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--m-text);
+    overscroll-behavior: none;
+  }
+
+  /* ---------- Map (top ~half of the screen) ---------- */
+  .m-map { position: fixed; top: 0; left: 0; right: 0; height: 52dvh; z-index: 1; }
+  .m-map .leaflet-top.leaflet-right { margin-top: calc(76px + env(safe-area-inset-top)); }
+
+  /* ---------- Floating search + locate ---------- */
+  .m-search {
+    position: fixed; z-index: 15;
+    top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px;
+    min-height: 52px; padding: 6px 16px;
+    display: flex; align-items: center; gap: 12px;
+    background: var(--m-sheet); color: var(--m-text);
+    border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.28);
+    cursor: pointer;
+  }
+  .m-search-main { font-size: 17px; font-weight: 700; }
+  .m-search-sub { font-size: 12px; color: var(--m-muted); }
+  .m-search-sub:empty { display: none; }
+
+  .m-locate {
+    position: fixed; z-index: 16; right: 12px;
+    top: calc(var(--sheet-top) - 60px);
+    width: 48px; height: 48px; padding: 0;
+    display: grid; place-items: center;
+    color: #2563eb; background: var(--m-sheet);
+    border: 0; border-radius: 50%; box-shadow: 0 3px 12px rgba(0,0,0,.3);
+    cursor: pointer; transition: opacity .15s;
+  }
+  .m-locate.hide { opacity: 0; pointer-events: none; }
+  .m-themebtn { top: calc(var(--sheet-top) - 114px); color: var(--m-text); }
+  .m-themebtn span { display: none; line-height: 0; }
+  :root:not([data-theme]) .m-themebtn [data-ic="system"],
+  :root[data-theme="light"] .m-themebtn [data-ic="light"],
+  :root[data-theme="dark"] .m-themebtn [data-ic="dark"],
+  :root[data-theme="glass"] .m-themebtn [data-ic="glass"] { display: block; }
+
+  .m-toast {
+    position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
+    top: calc(76px + env(safe-area-inset-top)); max-width: calc(100% - 32px);
+    padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
+    color: #fff; background: rgba(15,23,42,.94); box-shadow: 0 4px 16px rgba(0,0,0,.3);
+  }
+  .m-toast[hidden] { display: none; }
+
+  /* ---------- Bottom sheet ---------- */
+  .m-sheet {
+    position: fixed; z-index: 20; left: 0; right: 0; bottom: 0;
+    height: calc(100dvh - 12px - env(safe-area-inset-top));
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--m-sheet); color: var(--m-text);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 30px rgba(0,0,0,.3);
+    transform: translateY(55%);
+    transition: transform .28s cubic-bezier(.2,.8,.2,1);
+    will-change: transform;
+    touch-action: none;
+  }
+  .m-sheet.dragging { transition: none; }
+  .m-sheet.full { touch-action: auto; }
+
+  .m-grab {
+    flex: none; height: 48px; display: grid; place-items: center;
+    cursor: grab; touch-action: none;
+  }
+  .m-pill { width: 36px; height: 4px; border-radius: 2px; background: var(--m-muted); opacity: .55; }
+  .m-sheet.detail .m-grab { background: var(--route, #1d4ed8); }
+  .m-sheet.detail .m-pill { background: #fff; opacity: .85; }
+
+  .m-body {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 0 12px calc(24px + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+  .m-sheet.half .m-body { overflow: hidden; touch-action: none; }
+
+  /* ---------- Search picker ---------- */
+  .m-picker {
+    position: fixed; inset: 0; z-index: 40; overflow-y: auto; overscroll-behavior: contain;
+    padding: env(safe-area-inset-top) 12px calc(16px + env(safe-area-inset-bottom));
+    background: var(--m-sheet); color: var(--m-text);
+  }
+  .m-picker[hidden] { display: none; }
+  .m-picker-top { display: flex; align-items: center; gap: 4px; min-height: 56px; }
+  .m-picker-top h2 { margin: 0; font-size: 22px; font-weight: 800; }
+  .m-field { display: block; margin: 8px 4px 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--m-muted); }
+  .m-field select {
+    display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 0 12px;
+    font-size: 17px; color: var(--m-text); background: var(--m-bg); border: 1px solid var(--m-line); border-radius: 10px;
+  }
+  .m-row {
+    display: flex; align-items: center; width: 100%; min-height: 56px; padding: 0 8px;
+    font: inherit; font-size: 17px; font-weight: 600; text-align: left; color: inherit;
+    background: none; border: 0; border-bottom: 1px solid var(--m-line); cursor: pointer;
+  }
+  .m-row.locate { color: #2563eb; }
+  .m-search-in {
+    display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin: 4px 0 8px; padding: 0 14px;
+    font: inherit; font-size: 17px; color: var(--m-text); background: var(--m-bg); border: 1px solid var(--m-line); border-radius: 12px;
+  }
+  .m-sec { margin: 14px 8px 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--m-muted); }
+  .m-row small { margin-left: auto; padding-left: 8px; font-size: 12px; font-weight: 600; color: var(--m-muted); }
+  .m-row .tick { margin-left: auto; color: var(--m-accent); }
+  .m-row.cur { color: var(--m-accent); }
+  .m-theme { display: flex; align-items: center; justify-content: space-between; margin: 12px 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--m-muted); }
+}

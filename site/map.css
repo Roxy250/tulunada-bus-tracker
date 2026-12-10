@@ -1,0 +1,29 @@
+/* Map pieces shared by the phone UI and the desktop dashboard. */
+.bm { background: var(--m-bg); }
+.bm .leaflet-control-attribution { font-size: 9px; background: rgba(255,255,255,.75); }
+.bm-off { display: grid; place-items: center; height: 100%; padding: 24px; text-align: center; color: var(--m-muted); font-size: 14px; }
+
+.bm-pin { position: relative; }
+.bm-pin span {
+  position: absolute; left: -8px; top: -8px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; border: 3px solid #475569;
+  box-shadow: 0 1px 4px rgba(0,0,0,.35); cursor: pointer;
+}
+.bm-pin em {
+  position: absolute; left: 13px; top: -10px; padding: 1px 6px; border-radius: 6px;
+  background: rgba(255,255,255,.92); color: #0f172a; font: 600 11px/1.4 system-ui, sans-serif;
+  font-style: normal; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.25); pointer-events: none;
+}
+.bm:not(.labels) .bm-pin:not(.from):not(.to) em { display: none; }
+.bm-pin.from span { left: -11px; top: -11px; width: 22px; height: 22px; border-color: #2563eb; animation: bm-halo 2s infinite; }
+.bm-pin.to span { border-color: #16a34a; }
+.bm-pin.dim span { left: -6px; top: -6px; width: 12px; height: 12px; border-width: 2px; border-color: #94a3b8; opacity: .8; }
+.bm-pin.dim em { opacity: .75; font-weight: 500; }
+@keyframes bm-halo { 0% { box-shadow: 0 0 0 0 rgba(37,99,235,.5); } 100% { box-shadow: 0 0 0 16px rgba(37,99,235,0); } }
+
+/* Estimated bus positions (from the timetable, not GPS) */
+.bm-bus { position: relative; }
+.bm-bus i {
+  position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; box-sizing: border-box;
+  border-radius: 50%; background: var(--c); border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.5);
+}

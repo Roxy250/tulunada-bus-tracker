@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stop checker - Tulunada Bus Tracker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1e293b; display: flex; height: 100vh; }
+  #side { width: 380px; max-width: 45vw; display: flex; flex-direction: column; border-right: 1px solid #e2e8f0; background: #f8fafc; }
+  #map { flex: 1; }
+  header { padding: 12px 14px; background: #fff; border-bottom: 1px solid #e2e8f0; }
+  h1 { margin: 0 0 6px; font-size: 16px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  button, .btn { padding: 7px 10px; font: inherit; font-weight: 600; color: #fff; background: #0055b8; border: 0; border-radius: 8px; cursor: pointer; }
+  button.alt { color: #0055b8; background: #e6f0fb; }
+  button:disabled { opacity: .45; cursor: default; }
+  #status { padding: 8px 14px; font-size: 13px; background: #fff7ed; border-bottom: 1px solid #fed7aa; }
+  #status.ok { background: #f0fdf4; border-color: #bbf7d0; }
+  #list { flex: 1; overflow-y: auto; }
+  .item { padding: 8px 14px; border-bottom: 1px solid #e2e8f0; cursor: pointer; display: grid; grid-template-columns: 28px 1fr; gap: 8px; background: #fff; }
+  .item.sel { background: #e6f0fb; }
+  .item.bad { background: #fef2f2; }
+  .item.sel.bad { background: #fee2e2; }
+  .num { width: 24px; height: 24px; border-radius: 50%; background: #0055b8; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .bad .num { background: #dc2626; }
+  .moved .num { background: #d97706; }
+  .nm { font-weight: 600; }
+  .sub { font-size: 12px; color: #64748b; }
+  .warn { font-size: 12px; color: #b91c1c; font-weight: 600; }
+  .pin { width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #0055b8; border: 2px solid #fff; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  .pin.bad { background: #dc2626; } .pin.moved { background: #d97706; } .pin.sel { outline: 3px solid #0f172a; }
+  label.chk { font-size: 13px; }
+  @media (max-width: 800px) { body { flex-direction: column; } #side { width: 100%; max-width: none; height: 50vh; } }
+</style>
+</head>
+<body>
+<div id="side">
+  <header>
+    <h1>Stop checker</h1>
+    <div class="sub">Drag any pin to the right place. Red = looks wrong. Then recompute roads and download.</div>
+    <div class="row">
+      <label class="btn alt">Open files…<input id="files" type="file" accept=".csv,.json" multiple hidden></label>
+      <button id="recalc" class="alt" disabled>Recompute roads</button>
+      <button id="dl" disabled>Download files</button>
+    </div>
+    <div class="row"><label class="chk"><input type="checkbox" id="place"> Click on the map to move the selected stop</label></div>
+  </header>
+  <div id="status">Open <b>stops_list.csv</b> and <b>road_paths.json</b> (select both at once).</div>
+  <div id="list"></div>
+</div>
+<div id="map"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+"use strict";
+
+/* ================= logic (no DOM) ================= */
+const OSRM = "https://router.project-osrm.org/route/v1/driving/";
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = "", q = false;
+  text = text.replace(/^﻿/, "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cur); cur = ""; if (row.some((v) => v !== "")) rows.push(row); row = []; }
+    else cur += c;
+  }
+  row.push(cur); if (row.some((v) => v !== "")) rows.push(row);
+  return rows;
+}
+const csvCell = (v) => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+
+function stopsFromCSV(text) {
+  const rows = parseCSV(text), h = rows[0].map((x) => x.trim().toLowerCase());
+  const ix = (n) => h.indexOf(n);
+  return rows.slice(1).map((r) => ({
+    key: r[ix("key")].trim(), label: r[ix("label")].trim(), offset: Number(r[ix("offset_min")]),
+    conditional: (r[ix("conditional")] || "").trim(), notes: r[ix("notes")] || "",
+    lat: parseFloat(r[ix("lat")]), lng: parseFloat(r[ix("lng")]),
+  }));
+}
+function stopsToCSV(stops) {
+  const lines = ["key,label,offset_min,conditional,notes,lat,lng"];
+  stops.forEach((s) => lines.push([s.key, s.label, s.offset, s.conditional, s.notes, s.lat.toFixed(5), s.lng.toFixed(5)].map(csvCell).join(",")));
+  return lines.join("\n") + "\n";
+}
+
+function distM(a, b) {
+  const r = Math.PI / 180, dl = (b[0] - a[0]) * r, dg = (b[1] - a[1]) * r;
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dg / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+const lengthKm = (p) => { let t = 0; for (let i = 0; i < p.length - 1; i++) t += distM(p[i], p[i + 1]); return t / 1000; };
+
+// Cut out-and-back spikes (same rule as build_stops.py)
+function tidy(path, radius = 25, minOut = 80) {
+  const out = []; let i = 0;
+  while (i < path.length) {
+    out.push(path[i]);
+    let jump = null;
+    for (let j = path.length - 1; j > i + 1; j--) {
+      if (distM(path[i], path[j]) > radius) continue;
+      let far = 0; for (let k = i + 1; k < j; k++) far = Math.max(far, distM(path[i], path[k]));
+      if (far >= minOut) { jump = j; break; }
+    }
+    i = jump !== null ? jump : i + 1;
+  }
+  return out;
+}
+
+// Info about the piece that ends at stop i (from stop i-1)
+function pieceInfo(stops, paths, stale, i) {
+  if (i === 0) return null;
+  const a = stops[i - 1], b = stops[i], k = a.key + "|" + b.key;
+  const have = paths[k] && !stale.has(k);
+  const straight = distM([a.lat, a.lng], [b.lat, b.lng]) / 1000;
+  const road = have ? lengthKm(paths[k]) : straight;
+  const mins = Math.max(1, b.offset - a.offset), speed = road / mins * 60;
+  let warn = "";
+  if (speed > 90) warn = `${road.toFixed(1)} km in ${mins} min (${Math.round(speed)} km/h): one of ${a.label} / ${b.label} may be misplaced, or the offset is too small`;
+  else if (have && road > 2.2 * Math.max(straight, 0.3) && road - straight > 1.5) warn = "road line doubles back: a pin may be on the wrong road";
+  return { key: k, road, straight, mins, speed, have, warn };
+}
+
+/* ================= app (DOM + map) ================= */
+const S = { stops: [], paths: {}, stale: new Set(), moved: new Set(), sel: -1, markers: [], lines: [] };
+let map = null;
+const $ = (id) => document.getElementById(id);
+
+function init() {
+  if (typeof L !== "undefined") {
+    map = L.map("map").setView([13.07, 74.88], 10);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+    map.on("click", (e) => { if ($("place").checked && S.sel >= 0) moveStop(S.sel, e.latlng.lat, e.latlng.lng); });
+  } else $("map").innerHTML = '<p style="padding:24px">Map could not load (offline?). The list still works.</p>';
+
+  $("files").addEventListener("change", async (e) => {
+    for (const f of e.target.files) {
+      const text = await f.text();
+      if (/\.json$/i.test(f.name)) { try { const j = JSON.parse(text); if (j && typeof j === "object" && !Array.isArray(j) && Object.keys(j).some((k) => k.includes("|"))) S.paths = j; } catch (_) { /* not ours */ } }
+      else S.stops = stopsFromCSV(text);
+    }
+    S.stale.clear(); S.moved.clear(); S.sel = -1; redraw(true);
+  });
+  $("recalc").addEventListener("click", recompute);
+  $("dl").addEventListener("click", download);
+  // auto-load when served over http next to the files
+  Promise.all([fetch("stops_list.csv").then((r) => r.text()), fetch("../site/data/road_paths.json").then((r) => r.json())])
+    .then(([c, j]) => { S.stops = stopsFromCSV(c); S.paths = j; redraw(true); }).catch(() => {});
+}
+
+function moveStop(i, lat, lng) {
+  const s = S.stops[i]; s.lat = lat; s.lng = lng; S.moved.add(s.key);
+  if (i > 0) S.stale.add(S.stops[i - 1].key + "|" + s.key);
+  if (i < S.stops.length - 1) S.stale.add(s.key + "|" + S.stops[i + 1].key);
+  redraw(false);
+}
+
+function redraw(fit) {
+  const list = $("list"); list.innerHTML = "";
+  let bad = 0;
+  S.stops.forEach((s, i) => {
+    const info = pieceInfo(S.stops, S.paths, S.stale, i);
+    const next = pieceInfo(S.stops, S.paths, S.stale, i + 1 < S.stops.length ? i + 1 : 0);
+    const flagged = !!((info && info.warn) || (next && i + 1 < S.stops.length && next.warn));
+    s._bad = flagged; bad += flagged;
+    const d = document.createElement("div");
+    d.className = "item" + (flagged ? " bad" : "") + (S.moved.has(s.key) ? " moved" : "") + (i === S.sel ? " sel" : "");
+    const w = [info && info.warn, i + 1 < S.stops.length && next && next.warn && "next piece: " + next.warn].filter(Boolean);
+    d.innerHTML = `<div class="num">${i + 1}</div><div><div class="nm"></div><div class="sub"></div>${w.map(() => '<div class="warn"></div>').join("")}</div>`;
+    d.querySelector(".nm").textContent = s.label + (s.conditional ? " (conditional)" : "");
+    d.querySelector(".sub").textContent = `${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}` + (info ? `  ·  ${info.road.toFixed(1)} km from previous` : "") + (S.moved.has(s.key) ? "  ·  moved" : "");
+    d.querySelectorAll(".warn").forEach((el, n) => { el.textContent = w[n]; });
+    d.addEventListener("click", () => select(i, true));
+    list.appendChild(d);
+  });
+  const st = $("status");
+  st.className = bad ? "" : "ok";
+  st.innerHTML = S.stops.length ? (bad ? `<b>${bad}</b> stop(s) to look at (red). ` : "Nothing suspicious. ") + (S.stale.size ? `${S.stale.size} road piece(s) need recomputing.` : "") : st.innerHTML;
+  $("recalc").disabled = !S.stale.size;
+  $("dl").disabled = !S.stops.length;
+  drawMap(fit);
+}
+
+function select(i, pan) {
+  S.sel = i; redraw(false);
+  if (map && pan) map.setView([S.stops[i].lat, S.stops[i].lng], Math.max(map.getZoom(), 14));
+  const el = $("list").children[i]; if (el) el.scrollIntoView({ block: "nearest" });
+}
+
+function drawMap(fit) {
+  if (!map) return;
+  S.markers.forEach((m) => m.remove()); S.lines.forEach((l) => l.remove()); S.markers = []; S.lines = [];
+  S.stops.forEach((s, i) => {
+    if (i > 0) {
+      const info = pieceInfo(S.stops, S.paths, S.stale, i), a = S.stops[i - 1];
+      const pts = info.have ? S.paths[info.key] : [[a.lat, a.lng], [s.lat, s.lng]];
+      S.lines.push(L.polyline(pts, { color: info.warn ? "#dc2626" : info.have ? "#0055b8" : "#6b7280", weight: 5, opacity: .85, dashArray: info.have ? null : "8 8" }).addTo(map));
+    }
+  });
+  S.stops.forEach((s, i) => {
+    const cls = "pin" + (s._bad ? " bad" : "") + (S.moved.has(s.key) ? " moved" : "") + (i === S.sel ? " sel" : "");
+    const m = L.marker([s.lat, s.lng], { draggable: true, icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="${cls}">${i + 1}</div>` }) }).addTo(map);
+    m.bindTooltip(s.label);
+    m.on("dragend", () => { const p = m.getLatLng(); moveStop(i, p.lat, p.lng); });
+    m.on("click", () => select(i, false));
+    S.markers.push(m);
+  });
+  if (fit && S.stops.length) map.fitBounds(L.latLngBounds(S.stops.map((s) => [s.lat, s.lng])), { padding: [30, 30] });
+}
+
+async function recompute() {
+  const btn = $("recalc"); btn.disabled = true;
+  for (const k of [...S.stale]) {
+    const [a, b] = k.split("|"), A = S.stops.find((s) => s.key === a), B = S.stops.find((s) => s.key === b);
+    btn.textContent = `Fetching ${A.label} → ${B.label}…`;
+    try {
+      const r = await fetch(`${OSRM}${A.lng},${A.lat};${B.lng},${B.lat}?overview=full&geometries=geojson`);
+      const j = await r.json();
+      if (j.code !== "Ok") throw new Error(j.code);
+      S.paths[k] = tidy(j.routes[0].geometry.coordinates.map((p) => [+p[1].toFixed(5), +p[0].toFixed(5)]));
+      S.stale.delete(k); redraw(false);
+    } catch (e) { alert("Road lookup failed for " + A.label + " → " + B.label + " (" + e.message + "). Check your internet and try again."); break; }
+    await new Promise((res) => setTimeout(res, 1200));
+  }
+  btn.textContent = "Recompute roads"; btn.disabled = !S.stale.size;
+}
+
+function save(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function download() {
+  if (S.stale.size && !confirm(`${S.stale.size} road piece(s) are still straight lines. Download anyway?`)) return;
+  save("stops_list.csv", stopsToCSV(S.stops), "text/csv");
+  const o = {}; S.stops.forEach((s) => { o[s.key] = [+s.lat.toFixed(5), +s.lng.toFixed(5)]; });
+  save("stops.json", JSON.stringify(o, null, 1), "application/json");
+  const p = {}; Object.keys(S.paths).forEach((k) => { if (!S.stale.has(k)) p[k] = S.paths[k]; });
+  save("road_paths.json", JSON.stringify(p), "application/json");
+}
+
+if (typeof document !== "undefined" && document.getElementById("list")) init();
+if (typeof module !== "undefined") module.exports = { parseCSV, stopsFromCSV, stopsToCSV, distM, tidy, pieceInfo, lengthKm };
+</script>
+</body>
+</html>

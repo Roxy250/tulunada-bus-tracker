@@ -1,0 +1,163 @@
+/* Shared by the phone UI and the desktop dashboard: bus cards, timetable rows, route schematic. */
+/* The header stays at the top while the list scrolls */
+.m-list-head {
+  position: sticky; top: 0; z-index: 4; margin: 0 -12px; padding: 6px 16px 10px;
+  background: var(--m-sheet); border-bottom: 1px solid transparent;
+}
+.m-route { display: flex; align-items: center; gap: 6px; }
+.m-pill-btn {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-width: 0; min-height: 44px; padding: 0 12px; flex: 0 1 auto;
+  font: inherit; font-size: 16px; font-weight: 800; color: var(--m-text);
+  background: var(--m-bg); border: 1px solid var(--m-line); border-radius: 99px; cursor: pointer;
+}
+.m-pill-btn svg { flex: none; color: var(--m-accent); }
+.m-pill-btn:focus-visible, .m-swap:focus-visible, .m-chip:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+.m-pill-btn { overflow: hidden; white-space: nowrap; }
+.m-arrow { flex: none; color: var(--m-muted); font-weight: 800; }
+.m-swap {
+  flex: none; width: 44px; height: 44px; margin-left: auto; padding: 0; font-size: 18px; color: var(--m-accent);
+  background: none; border: 1px solid var(--m-line); border-radius: 50%; cursor: pointer;
+}
+.m-swap:disabled { opacity: .3; cursor: default; }
+.m-chips { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+.m-chips::-webkit-scrollbar { display: none; }
+.m-chip {
+  flex: none; min-height: 32px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 700;
+  color: var(--m-accent); background: none; border: 1px solid var(--m-line); border-radius: 99px; cursor: pointer; white-space: nowrap;
+}
+.m-h1 { font-size: 20px; font-weight: 800; }
+.m-h2 { margin-top: 6px; font-size: 13px; color: var(--m-muted); }
+.m-h2:empty { display: none; }
+.m-label {
+  margin: 14px 4px 8px; font-size: 12px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--m-muted);
+}
+.m-empty { padding: 32px 12px; text-align: center; color: var(--m-muted); font-size: 15px; }
+
+/* ---------- Full-bleed colour route cards ---------- */
+.m-card {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  min-height: 72px; margin-bottom: 8px; padding: 12px 16px;
+  border-radius: 12px; background: var(--c); color: #fff;
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.m-card:focus-visible { outline: 3px solid var(--m-ring); outline-offset: 2px; }
+.m-card-l { min-width: 0; }
+.m-num {
+  font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.m-num.long { font-size: 22px; }
+.m-dir { margin-top: 4px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.92); }
+.m-card-r { flex: none; text-align: right; }
+.m-eta-row { display: flex; align-items: center; justify-content: flex-end; }
+.m-eta { font-size: 36px; font-weight: 800; line-height: 1; }
+.m-unit { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.88); }
+
+.m-pulse {
+  width: 10px; height: 10px; margin-right: 8px; border-radius: 50%;
+  background: #fff; animation: m-ping 1.6s infinite;
+}
+@keyframes m-ping { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 100% { box-shadow: 0 0 0 10px rgba(255,255,255,0); } }
+
+/* Just left: small and quiet. Next: the hero. Then: slim rows. */
+.m-card.prev { min-height: 48px; padding: 8px 14px; opacity: .78; filter: saturate(.55) brightness(.92); }
+.m-card.prev .m-num { font-size: 17px; }
+.m-card.prev .m-dir { margin-top: 1px; font-size: 12px; }
+.m-card.prev .m-eta { font-size: 18px; font-weight: 700; }
+.m-card.prev .m-unit { margin-top: 0; font-size: 11px; }
+.m-card.next { min-height: 96px; padding: 16px 18px; }
+.m-card.next .m-num { font-size: 32px; }
+.m-card.next .m-eta { font-size: 46px; }
+.m-card.later { min-height: 60px; padding: 8px 16px; margin-bottom: 6px; }
+.m-card.later .m-num { font-size: 20px; }
+.m-card.later .m-num.long { font-size: 18px; }
+.m-card.later .m-dir { margin-top: 2px; font-size: 12px; }
+.m-card.later .m-eta { font-size: 26px; }
+.m-card.later .m-unit { margin-top: 1px; font-size: 11px; }
+
+.m-tag {
+  display: inline-block; margin-left: 8px; padding: 2px 8px; vertical-align: middle;
+  font-size: 11px; font-weight: 800; letter-spacing: .02em; color: #3b2300; background: #fbbf24; border-radius: 99px;
+  white-space: nowrap;
+}
+.m-banner {
+  display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; padding: 12px 14px;
+  font-size: 13px; color: var(--m-text); background: rgba(251,191,36,.18); border: 1px solid rgba(251,191,36,.55); border-radius: 12px;
+}
+.m-banner b { font-size: 15px; }
+.m-card.next { outline: 3px solid var(--m-ring); outline-offset: 2px; margin-bottom: 10px; }
+
+/* ---------- Full timetable rows ---------- */
+.m-tt {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px;
+  padding: 6px 4px; text-align: left; color: inherit; background: none;
+  border: 0; border-bottom: 1px solid var(--m-line); cursor: pointer; font: inherit;
+}
+.m-tt-time { flex: none; width: 52px; font-size: 16px; font-weight: 800; }
+.m-tt-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.m-tt-main { min-width: 0; display: flex; flex-direction: column; }
+.m-tt-main b { font-size: 15px; }
+.m-tt-main small { font-size: 12px; color: var(--m-muted); }
+.m-tt.past { opacity: .4; }
+.m-tt.next { background: var(--m-line); border-radius: 10px; opacity: 1; }
+
+/* ---------- Route detail ---------- */
+.m-dhead {
+  position: sticky; top: 0; z-index: 3;
+  display: flex; align-items: center; gap: 4px;
+  margin: 0 -12px; padding: 4px 16px 14px 4px;
+  background: var(--c); color: #fff;
+}
+.m-icon-btn, .m-back {
+  flex: none; width: 48px; height: 48px; padding: 0; display: grid; place-items: center;
+  color: inherit; background: none; border: 0; border-radius: 50%; cursor: pointer;
+}
+.m-dtitle { flex: 1; min-width: 0; }
+.m-dhead .m-num { font-size: 28px; }
+.m-dhead .m-num.long { font-size: 22px; }
+.m-dsum { margin: 14px 4px 4px; font-size: 14px; color: var(--m-muted); }
+.m-dsum b { color: var(--m-text); }
+
+.m-trip { position: relative; margin-top: 8px; }
+.m-line, .m-line-ahead {
+  position: absolute; left: 25px; width: 6px; border-radius: 3px; background: var(--c);
+  top: calc(var(--rowh) / 2); bottom: calc(var(--rowh) / 2);
+}
+.m-line { opacity: .3; }
+.m-line-ahead { top: var(--ahead, 38px); transition: top .8s ease; }
+.m-stop { display: flex; align-items: center; height: var(--rowh); }
+.m-node { flex: none; width: 56px; display: grid; place-items: center; position: relative; z-index: 1; }
+.m-node::after {
+  content: ""; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--m-sheet); border: 4px solid var(--c); box-sizing: border-box;
+}
+.m-stop.board .m-node::after { width: 28px; height: 28px; border-width: 7px; background: #fff; }
+.m-sinfo { min-width: 0; }
+.m-sname { font-size: 16px; font-weight: 600; }
+.m-stop.board .m-sname { font-size: 19px; font-weight: 800; }
+.m-stime { margin-top: 2px; font-size: 14px; color: var(--m-muted); }
+.m-you {
+  margin-left: 8px; padding: 2px 8px; border-radius: 99px; vertical-align: middle;
+  font-size: 11px; font-weight: 700; color: #fff; background: var(--c);
+}
+.m-stop.passed .m-sname, .m-stop.passed .m-stime { opacity: .45; }
+
+.m-bus { position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; z-index: 2; transition: top .8s ease; }
+.m-bus[hidden] { display: none; }
+.m-bus-ic {
+  position: absolute; left: 8px; top: -20px; width: 40px; height: 40px;
+  display: grid; place-items: center; color: var(--c);
+  background: #fff; border: 3px solid var(--c); border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0,0,0,.35); box-sizing: border-box;
+}
+/* The "~N min to X" pill sits at the right edge of the route, where there are no stop names. */
+.m-bus-label {
+  position: absolute; top: -13px; left: auto; padding: 4px 10px; border-radius: 10px;
+  right: 0;
+  font-size: 12px; font-weight: 700; white-space: nowrap; color: #fff; background: var(--c);
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+.m-foot { margin: 16px 4px 0; font-size: 12px; color: var(--m-muted); }

@@ -1,0 +1,27 @@
+key,label,offset_min,conditional,notes,lat,lng
+mangalore,State Bank (Service Bus Stand),0,,Origin (Platform 3A Private Express Bay),12.86339977,74.83654
+hampankatta,Hampankatta,3,,City center signal / pickup,12.86912,74.84343
+st aloysius,St. Aloysius,5,,College / Light House Hill Road junction,12.87462,74.84566
+jyothi,Jyothi (Ambedkar Circle),7,,Major city junction,12.87336,74.84857
+pvs circle,PVS Circle,10,,Major city pickup,12.875868,74.843111
+lalbagh,Lalbagh,14,,City pickup (MCC junction),12.885773,74.838518
+ladyhill,Ladyhill,17,,Junction pickup,12.88837,74.83737
+kottara chowki,Kottara Chowki,22,,NH 66 entry point,12.91021,74.83631
+kuloor,Kuloor,26,,Bridge / highway stop,12.92358631,74.82942092
+panambur,Panambur,29,yes,Conditional (Peak / port shift express halt),12.95357,74.80316
+baikampady,Baikampady,31,,Industrial area highway stop,12.95659,74.80756
+surathkal,Surathkal,38,,Major town junction,12.99024,74.80535
+nitk,NITK (Surathkal),41,,Campus main gate highway halt,13.01119,74.79606
+mukka,Mukka,43,yes,Conditional (College / hospital express halt),13.02244,74.79
+haleangady,Haleangadi,47,,Town highway junction,13.04626,74.797487
+mulki,Mulki,52,,Major Hub (Bus Stand / Highway Junction),13.06896,74.80527
+hejamady,Hejamady,56,yes,Conditional (Toll / border junction),13.10917,74.77828
+padubidri,Padubidri,60,,Major Turn-off (NH 66 exits onto SH 1),13.14082,74.77208
+adve,Adve,64,,SH 1 junction (Nandikur stretch),13.146426,74.81818
+kanjarkatte,Kanjarkatte,69,,SH 1 junction halt,13.15213173,74.83401272
+mukamar,Mukamar,72,,SH 1 stop before Belman,13.15130159,74.84571476
+belman,Belman,76,,Major Intermediate Town,13.16921151,74.87308989
+nitte,Nitte (NMAMIT),88,,Major College / Town Stop,13.18685,74.9386
+doopadakatte,Doopadakatte,93,,Highway junction,13.19476,74.97165
+anekere stop,Anekere Stop,98,,Karkala town approach (Anekere lake junction),13.20556565,74.9962169
+karkala,Karkala Private Bus Stand,102,,Destination,13.21300001,74.99886922

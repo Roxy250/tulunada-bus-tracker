@@ -1,0 +1,156 @@
+/* Desktop / tablet dashboard (min-width: 481px). Cards and route view come from shared.css. */
+.dash { display: none; }
+
+@media (min-width: 481px) {
+  html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+  body { background: var(--m-bg); }
+  .m-app { display: none !important; }
+
+  .dash {
+    display: grid;
+    grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+    height: 100dvh;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--m-text);
+    background: var(--m-bg);
+  }
+
+  /* ---------- Left panel ---------- */
+  .d-panel {
+    position: relative; z-index: 3; display: flex; flex-direction: column; min-height: 0;
+    background: var(--m-sheet); border-right: 1px solid var(--m-line);
+    box-shadow: 4px 0 24px rgba(0,0,0,.08);
+  }
+  .d-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 16px 6px; }
+  .d-head img { border-radius: 8px; }
+  .d-head h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+
+  .d-route { flex: none; position: relative; display: grid; gap: 8px; padding: 8px 16px 14px; border-bottom: 1px solid var(--m-line); }
+  .d-field span {
+    display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .06em; color: var(--m-muted);
+  }
+  .d-field select {
+    width: 100%; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; font-weight: 600;
+    color: var(--m-text); background: var(--m-bg); border: 1px solid var(--m-line); border-radius: 10px;
+  }
+  .d-swap {
+    position: absolute; right: 24px; top: 50%; transform: translateY(-30%);
+    width: 36px; height: 36px; padding: 0; font-size: 16px; color: var(--m-accent);
+    background: var(--m-sheet); border: 1px solid var(--m-line); border-radius: 50%; cursor: pointer;
+  }
+  .d-swap:disabled { opacity: .35; cursor: default; }
+  .d-field select:focus-visible, .d-swap:focus-visible, .d-refresh:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+
+  .d-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 20px; }
+  .d-body .m-dhead { margin-top: 0; }
+  .d-error { margin: 0 16px 8px; padding: 10px 12px; border-radius: 10px; font-size: 13px; color: #b91c1c; background: rgba(220,38,38,.12); }
+  .d-foot {
+    flex: none; display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 16px;
+    font-size: 11px; color: var(--m-muted); border-top: 1px solid var(--m-line);
+  }
+  .d-foot span.grow { flex: 1; }
+  .d-refresh { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; color: var(--m-muted); background: none; border: 0; border-radius: 50%; cursor: pointer; }
+  .d-refresh:hover { color: var(--m-text); background: var(--m-bg); }
+  .d-refresh.spin svg { animation: d-spin .6s linear; }
+  @keyframes d-spin { to { transform: rotate(360deg); } }
+
+  /* ---------- Map side ---------- */
+  .d-main { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .d-map { position: absolute; inset: 0; z-index: 0; }
+  .d-map .leaflet-top.leaflet-right { margin-top: 10px; }
+
+  .d-now, .d-tile, .d-pin, .d-locate, .d-wx {
+    background: var(--m-glass); color: var(--m-text);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid var(--m-line); box-shadow: 0 6px 22px rgba(0,0,0,.18);
+  }
+  .d-now { position: absolute; z-index: 5; top: 14px; left: 14px; padding: 12px 18px; border-radius: 16px; }
+  .d-time { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+  .d-date { margin-top: 4px; font-size: 13px; color: var(--m-muted); }
+  /* Weather: bottom-right corner, just above the "On the road" tile (the last stat tile) */
+  .d-wx {
+    position: absolute; z-index: 5; right: 14px; bottom: 124px;
+    width: max(215px, calc((100% - 68px) / 5)); box-sizing: border-box;
+    padding: 10px 14px; border-radius: 14px; font-size: 12px; color: var(--m-muted);
+  }
+  .d-wx[hidden] { display: none; }
+  .d-wx-main { display: flex; align-items: center; gap: 8px; color: var(--m-text); }
+  .d-wx-ic { display: grid; place-items: center; color: var(--m-muted); }
+  .d-wx-ic.s svg { width: 16px; height: 16px; }
+  .d-wx-t { font-size: 20px; font-weight: 700; }
+  .d-wx-l { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; line-height: 1.2; }
+  .d-wx-l small { font-size: 11px; font-weight: 500; color: var(--m-muted); }
+  .d-wx-meta { margin-top: 6px; line-height: 1.35; }
+  .d-wx-to { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+
+  .d-locate {
+    position: absolute; z-index: 5; right: 10px; top: 112px; width: 34px; height: 34px; padding: 0;
+    display: grid; place-items: center; color: #2563eb; border-radius: 8px; cursor: pointer;
+  }
+
+  .d-stats {
+    position: absolute; z-index: 5; left: 14px; right: 14px; bottom: 28px;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+  }
+  .d-tile { min-width: 0; padding: 10px 14px; border-radius: 14px; border-left: 4px solid var(--c, var(--m-line)); }
+  .d-tl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--m-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .d-tv { margin-top: 2px; font-size: 26px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+  .d-tv small { font-size: 13px; font-weight: 600; color: var(--m-muted); }
+  .d-ts { margin-top: 1px; font-size: 12px; color: var(--m-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .d-pin { position: absolute; z-index: 6; top: 14px; left: 280px; width: 250px; padding: 12px 14px; border-radius: 14px; }
+  .d-pin[hidden], .d-toast[hidden] { display: none; }
+  .d-pin-name { font-size: 16px; font-weight: 800; }
+  .d-pin-sub { margin-top: 2px; font-size: 12px; color: var(--m-muted); }
+  .d-pin-act { display: flex; gap: 6px; margin-top: 10px; }
+  .d-pin-act button {
+    flex: 1; min-height: 34px; padding: 0 8px; font: inherit; font-size: 13px; font-weight: 700;
+    color: #fff; background: var(--m-accent); border: 0; border-radius: 8px; cursor: pointer;
+  }
+  .d-pin-act button:disabled { opacity: .35; cursor: default; }
+  .d-pin-act button.x { flex: none; width: 34px; color: var(--m-text); background: var(--m-bg); }
+
+  .d-toast {
+    position: absolute; z-index: 7; left: 50%; top: 14px; transform: translateX(-50%);
+    padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
+    color: #fff; background: rgba(15,23,42,.94); box-shadow: 0 4px 16px rgba(0,0,0,.3);
+  }
+
+  /* Wide screens: bigger cards panel */
+  @media (min-width: 1500px) { .dash { grid-template-columns: 460px minmax(0, 1fr); } }
+
+  /* Narrow (small tablets): map on top, list below */
+  @media (max-width: 800px) {
+    .dash { grid-template-columns: 1fr; grid-template-rows: 46dvh minmax(0, 1fr); }
+    .d-main { order: -1; }
+    .d-panel { border-right: 0; box-shadow: 0 -4px 24px rgba(0,0,0,.12); }
+    .d-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); bottom: 22px; }
+    .d-stats .d-tile:nth-child(n+4) { display: none; }
+    .d-tv { font-size: 20px; }
+    .d-now { padding: 8px 14px; }
+    .d-time { font-size: 26px; }
+    .d-wx { bottom: 108px; width: 190px; padding: 8px 12px; }
+    .d-wx-meta, .d-wx-to { display: none; }
+    .d-pin { left: 14px; top: 130px; }
+  }
+  @media (max-width: 1100px) and (min-width: 801px) {
+    .d-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .d-stats .d-tile:nth-child(n+4) { display: none; }
+  }
+
+  /* ---------- Liquid glass theme: the map runs under a floating frosted panel ---------- */
+  @media (min-width: 801px) {
+    :root[data-theme="glass"] .dash { display: block; position: relative; }
+    :root[data-theme="glass"] .d-main { position: absolute; inset: 0; }
+    :root[data-theme="glass"] .d-panel {
+      position: absolute; left: 14px; top: 14px; bottom: 14px; width: min(410px, 42vw);
+      border: 1px solid var(--gl-edge); border-radius: 28px; overflow: hidden;
+    }
+    :root[data-theme="glass"] .d-now { left: calc(min(410px, 42vw) + 30px); }
+    :root[data-theme="glass"] .d-stats { left: calc(min(410px, 42vw) + 30px); }
+    :root[data-theme="glass"] .d-pin { left: calc(min(410px, 42vw) + 290px); }
+    :root[data-theme="glass"] .d-map .leaflet-top.leaflet-right { margin-top: 10px; }
+  }
+}

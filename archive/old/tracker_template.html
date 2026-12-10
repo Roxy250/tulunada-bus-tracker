@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0055B8">
+  <meta name="description" content="Tulunada Bus Tracker - upcoming bus timings between Mangalore, Karkala, Udupi and nearby stops.">
+  <link rel="icon" href="bus_icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="bus_icon.png">
+  <title>Tulunada Bus Tracker</title>
+  <style>
+    :root{
+      --bg:#f8fafc; --card:#fff; --accent:#0055B8; --accent2:#003f8a; --danger:#dc2626; --success:#16a34a;
+      --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --maxw:640px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      background:var(--bg);color:var(--text);padding:20px;display:flex;justify-content:center}
+    .app{width:100%;max-width:var(--maxw)}
+    header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+    header img{width:34px;height:34px}
+    h1{margin:0;font-size:1.25rem;font-weight:800;color:var(--accent)}
+    .live-dot{display:inline-block;width:8px;height:8px;background:var(--danger);border-radius:50%;margin-left:6px;animation:pulse 1.5s infinite}
+    @keyframes pulse{0%{opacity:1}50%{opacity:.4}100%{opacity:1}}
+    .clock{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:16px 20px;border-radius:16px;
+      box-shadow:0 10px 25px -5px rgba(0,85,184,.4);display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+    .time-large{font-size:2rem;font-weight:700;line-height:1}
+    .date-small{opacity:.8;font-size:.85rem;margin-top:4px}
+    .filters{background:var(--card);padding:16px;border-radius:16px;border:1px solid var(--border);margin-bottom:16px}
+    .fg{margin-bottom:12px}.fg:last-child{margin-bottom:0}
+    label{display:block;font-size:.75rem;font-weight:600;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+    select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);font-size:1rem;color:var(--text)}
+    select:focus{outline:2px solid var(--accent);outline-offset:0}
+    .row2{display:flex;gap:10px}.row2>.fg{flex:1}
+    .list-header{display:flex;justify-content:space-between;align-items:end;margin-bottom:10px;padding:0 4px}
+    .list-title{font-size:.9rem;font-weight:600}
+    .refresh-btn{background:none;border:none;color:var(--accent);font-size:.85rem;cursor:pointer;font-weight:600}
+    .bus-card{background:var(--card);border-radius:12px;margin-bottom:10px;border:1px solid var(--border);cursor:pointer}
+    .bus-main{padding:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .bus-name{font-weight:700}
+    .bus-route{font-size:.8rem;color:var(--muted);margin-top:4px}
+    .bus-time{text-align:right;white-space:nowrap}
+    .arrival-time{font-size:1.25rem;font-weight:700}
+    .remaining{font-size:.8rem;font-weight:500;color:var(--success);background:#dcfce7;padding:2px 8px;border-radius:99px;display:inline-block;margin-top:4px}
+    .urgent .remaining{background:#fee2e2;color:var(--danger)}
+    .urgent .arrival-time{color:var(--danger)}
+    .stops{display:none;border-top:1px dashed var(--border);padding:10px 14px 12px;font-size:.85rem}
+    .bus-card.open .stops{display:block}
+    .stop-line{display:flex;justify-content:space-between;padding:3px 0;color:var(--muted)}
+    .stop-line.me{color:var(--accent);font-weight:700}
+    .empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:.9rem}
+    footer{text-align:center;margin-top:30px;font-size:.75rem;color:var(--muted)}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <img src="bus_icon.svg" alt="" onerror="this.style.display='none'">
+    <h1>Tulunada Bus<span class="live-dot"></span></h1>
+  </header>
+
+  <div class="clock">
+    <div><div class="time-large" id="clockTime">--:--</div><div class="date-small" id="clockDate"></div></div>
+    <div style="font-size:.8rem;opacity:.8;text-align:right">Mangalore Region</div>
+  </div>
+
+  <div class="filters">
+    <div class="fg">
+      <label for="routeSel">Route</label>
+      <select id="routeSel"></select>
+    </div>
+    <div class="row2">
+      <div class="fg">
+        <label for="stopSel">My bus stop</label>
+        <select id="stopSel"></select>
+      </div>
+      <div class="fg" style="max-width:110px">
+        <label for="countSel">Show</label>
+        <select id="countSel"><option>5</option><option selected>10</option><option>20</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="list-header">
+    <div class="list-title" id="listTitle">Upcoming buses</div>
+    <button class="refresh-btn" id="refreshBtn">Refresh</button>
+  </div>
+  <div id="busList"><div class="empty">Loading schedules...</div></div>
+
+  <footer>Schedule updated: <span id="lastUpdated">--</span><br>V3.0 &middot; Made with 💜 by loyal_snail</footer>
+</div>
+
+<script>
+  // Where the live schedule.json lives (same format admin.py writes). Falls back to the copy embedded below.
+  const SCHEDULE_URL = "schedule.json";
+  const EMBEDDED = /*EMBEDDED_DATA*/null;
+
+  let schedule = [];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ALL = "__all__";
+
+  function tick(){
+    const n = new Date();
+    $("clockTime").textContent = n.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    $("clockDate").textContent = n.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
+  }
+  setInterval(tick, 1000); tick();
+
+  function toMin(t){ const [h,m] = t.split(':').map(Number); return h*60+m; }
+
+  function normalize(data){
+    // Accept only well-formed entries so one bad record can't break the page
+    return (Array.isArray(data) ? data : []).filter(r => r && r.route && Array.isArray(r.buses)).map(r => ({
+      route: String(r.route),
+      buses: r.buses.filter(b => b && b.name && Array.isArray(b.stops))
+        .map(b => ({name: String(b.name), stops: b.stops.filter(s => s && s.stop && /^\d{1,2}:\d{2}$/.test(s.time))}))
+        .filter(b => b.stops.length)
+    }));
+  }
+
+  function fillRoutes(){
+    const cur = $("routeSel").value || ALL;
+    $("routeSel").innerHTML = `<option value="${ALL}">All routes</option>` +
+      schedule.map(r => `<option value="${esc(r.route)}">${esc(r.route)}</option>`).join('');
+    $("routeSel").value = [...$("routeSel").options].some(o => o.value === cur) ? cur : ALL;
+    fillStops();
+  }
+
+  function routesInScope(){
+    const r = $("routeSel").value;
+    return r === ALL ? schedule : schedule.filter(x => x.route === r);
+  }
+
+  function fillStops(){
+    const cur = $("stopSel").value || localStorage.getItem("tulunada_stop") || "";
+    const set = new Set();
+    routesInScope().forEach(r => r.buses.forEach(b => b.stops.forEach(s => set.add(s.stop))));
+    const stops = [...set].sort((a,b) => a.localeCompare(b));
+    $("stopSel").innerHTML = stops.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    if (stops.includes(cur)) $("stopSel").value = cur;
+    render();
+  }
+
+  function render(){
+    const stop = $("stopSel").value;
+    const list = $("busList");
+    if (!stop){ list.innerHTML = '<div class="empty">No stops available.</div>'; return; }
+    try { localStorage.setItem("tulunada_stop", stop); } catch(e) {}
+    $("listTitle").textContent = "Upcoming buses at " + stop;
+
+    const now = new Date();
+    const nowMin = now.getHours()*60 + now.getMinutes() + now.getSeconds()/60;
+    const items = [];
+    routesInScope().forEach(r => r.buses.forEach(b => {
+      const hit = b.stops.find(s => s.stop === stop);
+      if (!hit) return;
+      let diff = toMin(hit.time) - nowMin;
+      let tomorrow = false;
+      if (diff < -2){ diff += 1440; tomorrow = true; }
+      const first = b.stops[0].stop, last = b.stops[b.stops.length-1].stop;
+      items.push({bus:b, hit, diff, tomorrow, route: first !== last ? `${first} → ${last}` : r.route});
+    }));
+    items.sort((a,b) => a.diff - b.diff);
+
+    if (!items.length){ list.innerHTML = `<div class="empty">No buses found for ${esc(stop)} on this route.</div>`; return; }
+
+    const n = parseInt($("countSel").value, 10);
+    list.innerHTML = items.slice(0, n).map(it => {
+      const min = Math.floor(it.diff);
+      let rem = min < 1 ? "Now" : min >= 60 ? `${Math.floor(min/60)}h ${min%60}m` : `${min} min`;
+      if (it.tomorrow) rem = "Tomorrow, " + rem;
+      const urgent = !it.tomorrow && min < 10;
+      const stopsHtml = it.bus.stops.map(s =>
+        `<div class="stop-line ${s.stop === stop ? 'me' : ''}"><span>${esc(s.stop)}</span><span>${esc(s.time)}</span></div>`).join('');
+      return `<div class="bus-card ${urgent ? 'urgent' : ''}" tabindex="0" role="button" aria-expanded="false">
+        <div class="bus-main">
+          <div><div class="bus-name">${esc(it.bus.name)}</div><div class="bus-route">${esc(it.route)}</div></div>
+          <div class="bus-time"><div class="arrival-time">${esc(it.hit.time)}</div><div class="remaining">${esc(rem)}</div></div>
+        </div>
+        <div class="stops">${it.bus.stops.length > 1 ? stopsHtml : '<div class="stop-line"><span>Only this stop is on record for this bus</span></div>'}</div>
+      </div>`;
+    }).join('');
+  }
+
+  $("busList").addEventListener("click", e => {
+    const c = e.target.closest(".bus-card");
+    if (c){ c.classList.toggle("open"); c.setAttribute("aria-expanded", c.classList.contains("open")); }
+  });
+  $("busList").addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " "){ const c = e.target.closest(".bus-card"); if (c){ e.preventDefault(); c.click(); } }
+  });
+
+  async function load(){
+    $("refreshBtn").textContent = "...";
+    let data = null;
+    try {
+      const res = await fetch(SCHEDULE_URL + "?t=" + Date.now());
+      if (!res.ok) throw new Error(res.status);
+      data = await res.json();
+    } catch(e) {
+      data = EMBEDDED;   // offline / opened from file:// / schedule.json missing
+    }
+    schedule = normalize(data);
+    $("refreshBtn").textContent = "Refresh";
+    if (!schedule.length){ $("busList").innerHTML = '<div class="empty" style="color:var(--danger)">Failed to load schedule.</div>'; return; }
+    $("lastUpdated").textContent = new Date().toLocaleTimeString();
+    fillRoutes();
+  }
+
+  $("routeSel").addEventListener("change", fillStops);
+  $("stopSel").addEventListener("change", render);
+  $("countSel").addEventListener("change", render);
+  $("refreshBtn").addEventListener("click", load);
+  setInterval(render, 30000);
+  load();
+</script>
+</body>
+</html>

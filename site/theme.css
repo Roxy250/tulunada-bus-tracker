@@ -1,0 +1,117 @@
+/* Colours for light / dark / system. theme.js sets data-theme="light" or "dark" on <html>;
+   with no data-theme the browser/system preference decides. */
+:root {
+  color-scheme: light;
+  --m-bg: #eef1f5;
+  --m-sheet: #ffffff;
+  --m-text: #0f172a;
+  --m-muted: #5b6678;
+  --m-line: #e3e8ef;
+  --m-ring: #0f172a;
+  --m-glass: rgba(255, 255, 255, .84);
+  --m-accent: #2563eb;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --m-bg: #0b0f14;
+  --m-sheet: #11161d;
+  --m-text: #f1f5f9;
+  --m-muted: #9aa7b8;
+  --m-line: #222b36;
+  --m-ring: #ffffff;
+  --m-glass: rgba(17, 22, 29, .84);
+  --m-accent: #60a5fa;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --m-bg: #0b0f14;
+    --m-sheet: #11161d;
+    --m-text: #f1f5f9;
+    --m-muted: #9aa7b8;
+    --m-line: #222b36;
+    --m-ring: #ffffff;
+    --m-glass: rgba(17, 22, 29, .84);
+    --m-accent: #60a5fa;
+  }
+}
+
+/* Dark map tiles (OSM has no dark style, so the tiles are inverted) */
+:root[data-theme="dark"] .bm .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bm .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88); }
+}
+
+/* Light / System / Dark switch */
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 99px; background: var(--m-bg); border: 1px solid var(--m-line); }
+.seg button {
+  width: 34px; height: 30px; padding: 0; display: grid; place-items: center;
+  color: var(--m-muted); background: none; border: 0; border-radius: 99px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { color: var(--m-text); background: var(--m-sheet); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.seg button:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 1px; }
+
+/* ---------- Liquid glass (4th option) ----------
+   A frosted, see-through look made with CSS (backdrop blur + bright edges). Light by default; with a dark
+   system setting it becomes dark glass. Panels float over the map, so the blur has something to show. */
+:root[data-theme="glass"] {
+  color-scheme: light;
+  --m-bg: rgba(255, 255, 255, .35);
+  --m-sheet: rgba(255, 255, 255, .30);
+  --m-text: #0b1220;
+  --m-muted: #3f4b60;
+  --m-line: rgba(255, 255, 255, .55);
+  --m-glass: rgba(255, 255, 255, .34);
+  --m-accent: #1d4ed8;
+  --gl-a: rgba(255, 255, 255, .62);
+  --gl-b: rgba(255, 255, 255, .22);
+  --gl-edge: rgba(255, 255, 255, .75);
+  --gl-hi: rgba(255, 255, 255, .9);
+  --gl-shadow: rgba(15, 23, 42, .22);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="glass"] {
+    color-scheme: dark;
+    --m-bg: rgba(255, 255, 255, .08);
+    --m-sheet: rgba(18, 24, 33, .40);
+    --m-text: #f4f7fb;
+    --m-muted: #b4c0d0;
+    --m-line: rgba(255, 255, 255, .16);
+    --m-glass: rgba(18, 24, 33, .45);
+    --m-accent: #7db4ff;
+    --gl-a: rgba(255, 255, 255, .20);
+    --gl-b: rgba(255, 255, 255, .05);
+    --gl-edge: rgba(255, 255, 255, .28);
+    --gl-hi: rgba(255, 255, 255, .45);
+    --gl-shadow: rgba(0, 0, 0, .45);
+  }
+  :root[data-theme="glass"] .bm .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88); }
+}
+
+:root[data-theme="glass"] :is(.d-panel, .d-now, .d-tile, .d-wx, .d-pin, .d-locate, .m-sheet, .m-search, .m-locate, .m-picker, .seg) {
+  background: linear-gradient(145deg, var(--gl-a), var(--gl-b));
+  -webkit-backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
+  backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
+  border: 1px solid var(--gl-edge);
+  box-shadow: inset 0 1.5px 0 var(--gl-hi), inset 0 -1px 0 var(--gl-edge), 0 12px 34px var(--gl-shadow);
+}
+:root[data-theme="glass"] .seg button[aria-pressed="true"] { background: var(--gl-a); box-shadow: inset 0 1px 0 var(--gl-hi), 0 1px 6px var(--gl-shadow); }
+:root[data-theme="glass"] .d-field select,
+:root[data-theme="glass"] .m-field select { background: var(--gl-b); border-color: var(--gl-edge); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+:root[data-theme="glass"] .d-foot, :root[data-theme="glass"] .d-route { border-color: var(--gl-edge); }
+:root[data-theme="glass"] .m-sheet { border-radius: 26px 26px 0 0; }
+:root[data-theme="glass"] .m-picker { border-radius: 0; }
+:root[data-theme="glass"] .m-tt.next { background: var(--gl-b); }
+:root[data-theme="glass"] .bm-pin em { background: var(--gl-a); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+:root[data-theme="glass"] body { background: #cfd8e3; }
+@media (prefers-color-scheme: dark) { :root[data-theme="glass"] body { background: #0b0f14; } }
+:root[data-theme="glass"] .d-tile { border-left: 4px solid var(--c, var(--gl-edge)); }
+
+:root[data-theme="glass"] .m-list-head { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); background: var(--gl-b); }
+
+/* Slim scrollbars everywhere */
+* { scrollbar-width: thin; scrollbar-color: rgba(128,128,128,.35) transparent; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(128,128,128,.4); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,.65); }
