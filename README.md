@@ -73,12 +73,30 @@ It is a small, free, static website. There is no server, no database, no sign-up
 ## 📸 Screenshots
 
 <table>
-  <tr>
-    <td width="62%" align="center"><b>Desktop dashboard</b><br><sub>Route view with estimated buses, stats and weather</sub><br><br>
-      <img src="docs/screenshots/desktop-route.png" alt="Desktop route view"></td>
-    <td width="38%" align="center"><b>Phone, Liquid Glass theme</b><br><sub>Map on top, draggable bus sheet below</sub><br><br>
-      <img src="docs/screenshots/phone-glass.jpeg" alt="Phone view in the glass theme" width="260"></td>
-  </tr>
+    <tr>
+  <td width="62%" align="center" valign="top">
+    <b>Desktop dashboard</b><br>
+    <sub>Route view with estimated buses, stats and weather</sub><br><br>
+
+    <table width="100%">
+      <tr>
+        <td width="50%" align="center">
+          <img src="docs/screenshots/desktop-route.png" alt="Desktop route view" width="100%">
+        </td>
+        <td width="50%" align="center">
+          <img src="docs/screenshots/desktop-glass.png" alt="Desktop dashboard in Liquid Glass theme" width="100%">
+        </td>
+      </tr>
+    </table>
+  </td>
+
+  <td width="38%" align="center" valign="top">
+    <b>Phone, Liquid Glass theme</b><br>
+    <sub>Map on top, draggable bus sheet below</sub><br><br>
+
+    <img src="docs/screenshots/phone-glass.jpeg" alt="Phone view in the glass theme" width="260">
+  </td>
+</tr>
 </table>
 
 > The screenshots are of the app running with OpenStreetMap tiles. See [Contributing screenshots](#contributing-screenshots) if you want to refresh them.
