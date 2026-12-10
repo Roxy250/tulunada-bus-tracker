@@ -70,36 +70,33 @@ It is a small, free, static website. There is no server, no database, no sign-up
 - Fast: no framework, no bundler, a handful of small files.
 - Works on any phone browser, and the layout adapts from phone to tablet to wide desktop.
 
+
 ## 📸 Screenshots
 
 <table>
-    <tr>
-  <td width="62%" align="center" valign="top">
-    <b>Desktop dashboard</b><br>
-    <sub>Route view with estimated buses, stats and weather</sub><br><br>
-
-    <table width="100%">
-      <tr>
-        <td width="50%" align="center">
-          <img src="docs/screenshots/desktop-route.png" alt="Desktop route view" width="100%">
-        </td>
-        <td width="50%" align="center">
-          <img src="docs/screenshots/desktop-glass.png" alt="Desktop dashboard in Liquid Glass theme" width="100%">
-        </td>
-      </tr>
-    </table>
-  </td>
-
-  <td width="38%" align="center" valign="top">
-    <b>Phone, Liquid Glass theme</b><br>
-    <sub>Map on top, draggable bus sheet below</sub><br><br>
-
-    <img src="docs/screenshots/phone-glass.jpeg" alt="Phone view in the glass theme" width="260">
-  </td>
-</tr>
+  <tr>
+    <th colspan="2" align="center">Desktop dashboard</th>
+    <th align="center">Phone – Liquid Glass</th>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/screenshots/desktop-route.png" alt="Desktop route dashboard" width="100%">
+    </td>
+    <td rowspan="2" align="center" valign="middle">
+      <img src="docs/screenshots/phone-glass.jpeg" alt="Phone Liquid Glass view" width="260">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/desktop-glass.png" alt="Desktop Liquid Glass theme" width="100%">
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/desktop-light.png" alt="Desktop Light theme" width="100%">
+    </td>
+  </tr>
 </table>
 
-> The screenshots are of the app running with OpenStreetMap tiles. See [Contributing screenshots](#contributing-screenshots) if you want to refresh them.
+> Screenshots show the app running with OpenStreetMap tiles. See [Contributing screenshots](#contributing-screenshots) if you want to refresh them.
 
 ## 📱 How to use it
 
