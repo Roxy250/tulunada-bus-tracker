@@ -77,7 +77,7 @@ It is a small, free, static website. There is no server, no database, no sign-up
     <td width="62%" align="center"><b>Desktop dashboard</b><br><sub>Route view with estimated buses, stats and weather</sub><br><br>
       <img src="docs/screenshots/desktop-route.png" alt="Desktop route view"></td>
     <td width="38%" align="center"><b>Phone, Liquid Glass theme</b><br><sub>Map on top, draggable bus sheet below</sub><br><br>
-      <img src="docs/screenshots/phone-glass.png" alt="Phone view in the glass theme" width="260"></td>
+      <img src="docs/screenshots/phone-glass.jpeg" alt="Phone view in the glass theme" width="260"></td>
   </tr>
 </table>
 
