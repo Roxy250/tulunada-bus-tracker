@@ -37,24 +37,28 @@
 
 /* ---------- Full-bleed colour route cards ---------- */
 .m-card {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px; align-items: center;
   min-height: 72px; margin-bottom: 8px; padding: 12px 16px;
   border-radius: 12px; background: var(--c); color: #fff;
   cursor: pointer; user-select: none; -webkit-user-select: none;
 }
 .m-card:focus-visible { outline: 3px solid var(--m-ring); outline-offset: 2px; }
-.m-card-l { min-width: 0; }
+.m-card > .m-card-l, .m-card > .m-card-r { display: contents; }
+.m-card .m-num { grid-column: 1; grid-row: 1; min-width: 0; }
+.m-card .m-dir { grid-column: 1; grid-row: 2; align-self: start; min-width: 0; }
+.m-card .m-eta-row { grid-column: 2; grid-row: 1; }
+.m-card .m-unit { grid-column: 2; grid-row: 2; align-self: start; text-align: right; white-space: nowrap; }
 .m-num {
   font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -.01em;
   overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
 .m-num.long { font-size: 22px; }
-.m-dir { margin-top: 4px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.92); }
+.m-dir { margin-top: 0; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.92); }
 .m-card-r { flex: none; text-align: right; }
 .m-eta-row { display: flex; align-items: center; justify-content: flex-end; }
 .m-eta { font-size: 36px; font-weight: 800; line-height: 1; }
-.m-unit { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.88); }
+.m-unit { display: block; margin-top: 0; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.88); }
 
 .m-pulse {
   width: 10px; height: 10px; margin-right: 8px; border-radius: 50%;
@@ -65,18 +69,18 @@
 /* Just left: small and quiet. Next: the hero. Then: slim rows. */
 .m-card.prev { min-height: 48px; padding: 8px 14px; opacity: .78; filter: saturate(.55) brightness(.92); }
 .m-card.prev .m-num { font-size: 17px; }
-.m-card.prev .m-dir { margin-top: 1px; font-size: 12px; }
+.m-card.prev .m-dir { font-size: 12px; }
 .m-card.prev .m-eta { font-size: 18px; font-weight: 700; }
-.m-card.prev .m-unit { margin-top: 0; font-size: 11px; }
-.m-card.next { min-height: 96px; padding: 16px 18px; }
+.m-card.prev .m-unit { font-size: 11px; }
+.m-card.next { min-height: 96px; padding: 16px 18px; row-gap: 6px; }
 .m-card.next .m-num { font-size: 32px; }
 .m-card.next .m-eta { font-size: 46px; }
 .m-card.later { min-height: 60px; padding: 8px 16px; margin-bottom: 6px; }
 .m-card.later .m-num { font-size: 20px; }
 .m-card.later .m-num.long { font-size: 18px; }
-.m-card.later .m-dir { margin-top: 2px; font-size: 12px; }
+.m-card.later .m-dir { font-size: 12px; }
 .m-card.later .m-eta { font-size: 26px; }
-.m-card.later .m-unit { margin-top: 1px; font-size: 11px; }
+.m-card.later .m-unit { font-size: 11px; }
 
 .m-tag {
   display: inline-block; margin-left: 8px; padding: 2px 8px; vertical-align: middle;
@@ -161,3 +165,22 @@
   box-shadow: 0 2px 8px rgba(0,0,0,.3);
 }
 .m-foot { margin: 16px 4px 0; font-size: 12px; color: var(--m-muted); }
+
+/* ---------- Journey cards (trips with a bus change) ---------- */
+.m-jy { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--m-bg, rgba(127,127,127,.12)); border: 1px solid var(--m-line); cursor: pointer; }
+.m-jy:focus-visible, .m-jy.sel { outline: 3px solid var(--m-ring); outline-offset: 2px; }
+.m-jhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 15px; }
+.m-jtag { padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; color: var(--m-accent); border: 1px solid currentColor; }
+.m-jtime { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--m-muted); }
+.m-jsteps { margin-top: 10px; }
+.m-jstep { position: relative; display: flex; gap: 10px; padding: 0 0 12px 0; font-size: 14px; line-height: 1.35; }
+.m-jstep:last-child { padding-bottom: 0; }
+.m-jstep::before { content: ""; position: absolute; left: 6px; top: 16px; bottom: -2px; width: 2px; background: var(--c, var(--m-line)); opacity: .6; }
+.m-jstep:last-child::before { display: none; }
+.m-jdot { flex: none; width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; background: var(--c, var(--m-muted)); box-sizing: border-box; }
+.m-jstep.walk { --c: var(--m-muted); color: var(--m-muted); }
+.m-jstep.walk::before { background: none; border-left: 2px dashed var(--m-muted); width: 0; }
+.m-jstep.walk .m-jdot { background: none; border: 2px dashed var(--m-muted); }
+.m-jto { display: block; color: var(--m-muted); }
+.m-wait { display: block; font-size: 12px; font-weight: 600; color: var(--m-accent); }
+.m-jfoot { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--m-line); font-size: 12px; font-weight: 600; color: var(--m-muted); }

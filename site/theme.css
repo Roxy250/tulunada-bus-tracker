@@ -68,6 +68,9 @@
   --gl-edge: rgba(255, 255, 255, .75);
   --gl-hi: rgba(255, 255, 255, .9);
   --gl-shadow: rgba(15, 23, 42, .22);
+  --gl-sa: rgba(255, 255, 255, .88);
+  --gl-sb: rgba(242, 247, 252, .78);
+  --gl-head: rgba(250, 252, 255, .94);
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="glass"] {
@@ -84,6 +87,9 @@
     --gl-edge: rgba(255, 255, 255, .28);
     --gl-hi: rgba(255, 255, 255, .45);
     --gl-shadow: rgba(0, 0, 0, .45);
+    --gl-sa: rgba(22, 29, 39, .88);
+    --gl-sb: rgba(14, 20, 28, .80);
+    --gl-head: rgba(18, 24, 33, .95);
   }
   :root[data-theme="glass"] .bm .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88); }
 }
@@ -107,7 +113,10 @@
 @media (prefers-color-scheme: dark) { :root[data-theme="glass"] body { background: #0b0f14; } }
 :root[data-theme="glass"] .d-tile { border-left: 4px solid var(--c, var(--gl-edge)); }
 
-:root[data-theme="glass"] .m-list-head { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); background: var(--gl-b); }
+:root[data-theme="glass"] .m-list-head { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); background: var(--gl-head); }
+/* Panels that hold text you scroll or read for long are more opaque, so nothing shows through behind the words. */
+:root[data-theme="glass"] :is(.m-sheet, .m-picker, .d-panel) { background: linear-gradient(145deg, var(--gl-sa), var(--gl-sb)); }
+:root[data-theme="glass"] .m-pickbar { background: var(--gl-head); }
 
 /* Slim scrollbars everywhere */
 * { scrollbar-width: thin; scrollbar-color: rgba(128,128,128,.35) transparent; }

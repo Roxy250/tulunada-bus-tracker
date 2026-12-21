@@ -141,7 +141,7 @@ window.BusMap = (function () {
     const ctl = { available: false, routeKm: 0 };
     if (typeof L === "undefined") {
       container.innerHTML = '<div class="bm-off">Map unavailable (offline). Bus times still work.</div>';
-      ctl.update = ctl.setUser = ctl.view = ctl.invalidate = () => {};
+      ctl.update = ctl.setUser = ctl.view = ctl.invalidate = ctl.fitAll = ctl.showJourney = ctl.clearJourney = () => {};
       return ctl;
     }
     ctl.available = true;
@@ -193,8 +193,9 @@ window.BusMap = (function () {
         const pad = getPad();
         if (a.focusZoom && coords[a.fromKey]) {
           // Default view: centre on the stop the person is waiting at (and on them, if they are close by).
-          const c = [coords[a.fromKey]];
-          if (a.userPos && km(a.userPos, coords[a.fromKey]) < 2.5) c.push(a.userPos);
+          // centerUser: put the person in the middle (their nearest stop is shown beside them).
+          const c = a.centerUser && a.userPos ? [a.userPos] : [coords[a.fromKey]];
+          if (!a.centerUser && a.userPos && km(a.userPos, coords[a.fromKey]) < 2.5) c.push(a.userPos);
           map.fitBounds(L.latLngBounds(c), { paddingTopLeft: pad.tl, paddingBottomRight: pad.br, maxZoom: a.focusZoom });
         } else if (pts.length) {
           map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: pad.tl, paddingBottomRight: pad.br, maxZoom: 12 });
@@ -208,7 +209,44 @@ window.BusMap = (function () {
       userMarker = L.circleMarker(pos, { radius: 8, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 }).addTo(map);
     };
     ctl.view = (pos, zoom) => map.setView(pos, zoom);
+    // Zoom out so every stop is visible (used by "Choose on map").
+    ctl.fitAll = () => {
+      const pts = Object.values(S.coords);
+      if (!pts.length) return;
+      const pad = getPad();
+      map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [pad.tl[0], 80], paddingBottomRight: [pad.br[0], 40], maxZoom: 12 });
+    };
     ctl.invalidate = () => map.invalidateSize();
+
+    // Draw one journey: each bus ride on its road, walks as dashed lines, change stops ringed.
+    let jyLayers = [];
+    ctl.clearJourney = () => { jyLayers.forEach((l) => l.remove()); jyLayers = []; };
+    ctl.showJourney = (j) => {
+      ctl.clearJourney();
+      if (!j || !S.ready) return;
+      const all = [];
+      j.legs.forEach((l, i) => {
+        const pts = segment(l.from.key, l.to.key);
+        all.push(...pts);
+        jyLayers.push(L.polyline(pts, { color: opts.colorOf ? opts.colorOf(l.bus.name) : "#2563eb", weight: 7, opacity: 0.95 }).addTo(map));
+        const ring = (key, txt) => {
+          const c = S.coords[key]; if (!c) return;
+          jyLayers.push(L.marker(c, { keyboard: false, zIndexOffset: 900, icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="bm-xfer"><span></span>${txt ? `<em>${esc(txt)}</em>` : ""}</div>` }) }).addTo(map));
+        };
+        if (i > 0) ring(l.from.key, "Board");
+        if (i < j.legs.length - 1) ring(l.to.key, "Get down");
+        if (l.walk && S.coords[l.walk.fromKey] && S.coords[l.walk.toKey]) {
+          const w = [S.coords[l.walk.fromKey], S.coords[l.walk.toKey]];
+          all.push(...w);
+          jyLayers.push(L.polyline(w, { color: "#475569", weight: 4, dashArray: "2 8", lineCap: "round" }).addTo(map));
+          jyLayers.push(L.marker([(w[0][0] + w[1][0]) / 2, (w[0][1] + w[1][1]) / 2], { keyboard: false, icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="bm-walk">${l.walk.m} m walk</div>` }) }).addTo(map));
+        }
+      });
+      if (all.length) {
+        const pad = getPad();
+        map.fitBounds(L.latLngBounds(all), { paddingTopLeft: pad.tl, paddingBottomRight: pad.br, maxZoom: 15 });
+      }
+    };
 
     // When stops/road data arrives (or a live road line is fetched) redraw with the new data.
     S.subs.add(() => { if (last) { lastFit = ""; ctl.update(last); } });

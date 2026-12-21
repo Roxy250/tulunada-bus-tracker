@@ -17,8 +17,8 @@
     overscroll-behavior: none;
   }
 
-  /* ---------- Map (top ~half of the screen) ---------- */
-  .m-map { position: fixed; top: 0; left: 0; right: 0; height: 52dvh; z-index: 1; }
+  /* ---------- Map (fills the screen; the sheet slides over it) ---------- */
+  .m-map { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; z-index: 1; }
   .m-map .leaflet-top.leaflet-right { margin-top: calc(76px + env(safe-area-inset-top)); }
 
   /* ---------- Floating search + locate ---------- */
@@ -120,4 +120,19 @@
   .m-row .tick { margin-left: auto; color: var(--m-accent); }
   .m-row.cur { color: var(--m-accent); }
   .m-theme { display: flex; align-items: center; justify-content: space-between; margin: 12px 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--m-muted); }
+
+  /* Sheet at its lowest: map is nearly full screen */
+  .m-sheet.peek .m-body { overflow: hidden; touch-action: none; }
+
+  /* "Choose on map" mode: the sheet and buttons step aside */
+  .m-app.picking .m-sheet { transform: translateY(110%) !important; }
+  .m-app.picking :is(.m-search, .m-locate, .m-toast) { display: none; }
+  .m-pickbar {
+    position: fixed; z-index: 30; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top));
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 14px; border-radius: 14px; font-size: 16px; font-weight: 700;
+    background: var(--m-sheet); color: var(--m-text); box-shadow: 0 4px 16px rgba(0,0,0,.28);
+  }
+  .m-pickbar[hidden] { display: none; }
+  .m-pickbar button { padding: 8px 14px; border: 0; border-radius: 10px; font: inherit; font-size: 14px; color: var(--m-accent); background: var(--m-bg, rgba(127,127,127,.15)); cursor: pointer; }
 }

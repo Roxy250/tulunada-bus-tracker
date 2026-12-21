@@ -4,7 +4,10 @@
    Screens: mobile.js (phone) and dashboard.js (desktop). They read `buses`, `places` and the two <select>s. */
 
 /* ---------- Config ---------- */
-const CSV_URL = "data/bus_schedule.csv";   // the bus times
+const DATA_DIR = "data/";
+const ROUTES_URL = DATA_DIR + "routes.csv";            // the list of routes (one line each)
+const STOPS_URL = DATA_DIR + "stops.csv";              // names of stops (optional; improves spelling)
+const LEGACY_URL = DATA_DIR + "bus_schedule.csv";      // old single-file layout, used only if routes.csv is missing
 const TIME_RE = /^\d{1,2}:\d{2}$/;
 const ANY = "__any__";
 const LATER_COUNT = 5;
@@ -63,9 +66,9 @@ function parseCSV(text) {
 }
 
 /* ---------- Build buses from rows ---------- */
-function buildBuses(rows) {
-  buses = [];
-  places = new Map();
+// Reads one route's CSV and adds its buses to `buses`. `route` = {route_id, name, type, operator}.
+function buildBuses(rows, route) {
+  route = route || { route_id: "default", name: "", type: "private", operator: "" };
   if (rows.length < 2) return;
 
   const headers = rows[0].map((h) => h.toLowerCase());
@@ -104,8 +107,29 @@ function buildBuses(rows) {
     if (seen.has(sig)) return;               // ignore exact duplicate rows
     seen.add(sig);
 
-    buses.push({ name: titleCase(name), from: titleCase(from), to: titleCase(to), note: get("note"), stops });
+    buses.push({ name: titleCase(name), from: titleCase(from), to: titleCase(to), note: get("note"), stops,
+                 route: route.route_id, routeName: route.name, type: route.type || "private", operator: route.operator || "" });
   });
+}
+
+// Turns a CSV (as rows) into objects keyed by the header names.
+function rowsToObjects(rows) {
+  if (rows.length < 2) return [];
+  const h = rows[0].map((x) => x.trim().toLowerCase());
+  return rows.slice(1).filter((r) => r.some((c) => c.trim())).map((r) => Object.fromEntries(h.map((k, i) => [k, (r[i] || "").trim()])));
+}
+
+// Use the spelling from stops.csv for every stop (e.g. "PVS Circle" instead of "Pvs Circle").
+function applyStopNames(stopRows) {
+  const names = new Map(stopRows.filter((r) => r.stop_id && r.name).map((r) => [r.stop_id.toLowerCase(), r.name]));
+  if (!names.size) return;
+  const fix = (key, fallback) => names.get(key) || fallback;
+  buses.forEach((b) => {
+    b.stops.forEach((s) => { s.label = fix(s.key, s.label); });
+    b.from = fix(b.from.toLowerCase(), b.from);
+    b.to = fix(b.to.toLowerCase(), b.to);
+  });
+  places.forEach((label, key) => places.set(key, fix(key, label)));
 }
 
 /* ---------- Core logic: what to show for a stop (+ optional destination) ---------- */
@@ -172,16 +196,34 @@ function fillSelects() {
 }
 
 /* ---------- Data loading ---------- */
+async function fetchText(url, required) {
+  const res = await fetch(url + "?t=" + Date.now());
+  if (!res.ok) { if (required) throw new Error(url + ": HTTP " + res.status); return null; }
+  return res.text();
+}
+
 async function load() {
   if (el.refresh) el.refresh.classList.add("spin");
   try {
-    const res = await fetch(CSV_URL + "?t=" + Date.now());
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    buildBuses(parseCSV(await res.text()));
-    if (!buses.length) throw new Error("No valid rows in CSV");
+    buses = [];
+    places = new Map();
+    const routesText = await fetchText(ROUTES_URL, false);
+    if (routesText) {
+      const routes = rowsToObjects(parseCSV(routesText)).filter((r) => r.route_id && r.file);
+      const texts = await Promise.all(routes.map((r) => fetchText(DATA_DIR + r.file, false).catch(() => null)));
+      routes.forEach((r, n) => {
+        if (texts[n]) buildBuses(parseCSV(texts[n]), r);
+        else console.warn(`Route ${r.route_id}: could not load ${r.file}`);
+      });
+    } else {
+      buildBuses(parseCSV(await fetchText(LEGACY_URL, true)));        // old layout: one big file
+    }
+    if (!buses.length) throw new Error("No valid rows in the route CSV files");
+    const stopsText = await fetchText(STOPS_URL, false).catch(() => null);
+    if (stopsText) applyStopNames(rowsToObjects(parseCSV(stopsText)));
     fillSelects();
     if (el.error) el.error.hidden = true;
-    if (el.updated) el.updated.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    if (el.updated) el.updated.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) + (navigator.onLine ? "" : " · offline");
     render();
   } catch (err) {
     console.error(err);
@@ -191,7 +233,7 @@ async function load() {
 }
 
 /* ---------- Events ---------- */
-function onSelectionChange() { render(); }
+function onSelectionChange() { document.dispatchEvent(new Event("busselection")); render(); }
 el.from.addEventListener("change", onSelectionChange);
 el.to.addEventListener("change", onSelectionChange);
 if (el.refresh) el.refresh.addEventListener("click", load);

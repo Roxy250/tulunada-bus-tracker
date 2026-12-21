@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#0055B8">
   <meta name="description" content="Tulunada Bus Tracker - upcoming bus timings between Mangalore, Karkala and nearby stops.">
   <link rel="icon" href="bus_icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>Tulunada Bus Tracker</title>
   <script src="theme.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -38,7 +41,7 @@
       </section>
 
       <div class="d-body" id="dBody" aria-live="polite"><p class="m-empty">Loading schedules...</p></div>
-      <p class="d-error" id="loadError" hidden>Could not load data/bus_schedule.csv. Open this page through a web server (not by double-clicking) and keep the data folder next to index.html.</p>
+      <p class="d-error" id="loadError" hidden>Could not load the bus data (data/routes.csv). Open this page through a web server (not by double-clicking) and keep the data folder next to index.html.</p>
 
       <footer class="d-foot">
         <span class="grow">Timings are community-collected and may change · v0.3 · Updated <span id="lastUpdated">--</span></span>
@@ -73,7 +76,7 @@
     <div class="m-search" id="mSearch" role="button" tabindex="0" aria-label="Choose destination">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <div class="m-search-text">
-        <div class="m-search-main" id="mSearchMain">Where to?</div>
+        <div class="m-search-main" id="mSearchMain">To Where</div>
         <div class="m-search-sub" id="mSearchSub"></div>
       </div>
     </div>
@@ -88,6 +91,8 @@
       <span data-ic="dark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></span>
       <span data-ic="glass"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 8.5 7.2 12 3z"/><path d="M9.5 14a2.6 2.6 0 0 0 2 2.4"/></svg></span>
     </button>
+
+    <div class="m-pickbar" id="mPickBar" hidden><span>Tap a stop on the map</span><button type="button" id="mPickCancel">Cancel</button></div>
 
     <div class="m-toast" id="mToast" role="status" hidden></div>
 
@@ -116,6 +121,8 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="app.js"></script>
+  <script>if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+  <script src="journey.js"></script>
   <script src="shared.js"></script>
   <script src="map.js"></script>
   <script src="weather.js"></script>

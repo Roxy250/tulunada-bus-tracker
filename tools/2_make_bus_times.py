@@ -1,7 +1,7 @@
-"""Fill every stop's time in bus_schedule.csv from the stop offsets in stops_list.csv.
+"""Fill every stop's time in routes/mng-karkala.csv from the stop offsets in stops_list.csv.
 
-    python3 2_make_bus_times.py                         # bus_schedule.csv + stops_list.csv -> bus_schedule.csv
-    python3 2_make_bus_times.py --csv bus_schedule.csv --stops stops_list.csv --out bus_schedule_new.csv
+    python3 2_make_bus_times.py                         # routes/mng-karkala.csv + stops_list.csv -> routes/mng-karkala.csv
+    python3 2_make_bus_times.py --csv ../site/data/routes/mng-karkala.csv --out new.csv
 
 How times are worked out (departure_time is the time the bus leaves the first stop, e.g. State Bank):
   Mangalore -> Karkala : stop time = departure + offset_min
@@ -35,7 +35,7 @@ def to_str(n):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--csv", default=str(DATA / "bus_schedule.csv"))
+    ap.add_argument("--csv", default=str(DATA / "routes" / "mng-karkala.csv"))
     ap.add_argument("--stops", default=str(HERE / "stops_list.csv"))
     ap.add_argument("--out", default="")
     ap.add_argument("--reverse", choices=["mirror", "keep"], default="mirror")

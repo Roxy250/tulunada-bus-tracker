@@ -9,7 +9,7 @@
   const $m = (id) => document.getElementById(id);
   const m = {
     app: $m("mApp"), map: $m("map"), search: $m("mSearch"), searchMain: $m("mSearchMain"),
-    searchSub: $m("mSearchSub"), locate: $m("mLocate"), themeBtn: $m("mTheme"), toast: $m("mToast"),
+    searchSub: $m("mSearchSub"), locate: $m("mLocate"), themeBtn: $m("mTheme"), pickBar: $m("mPickBar"), pickCancel: $m("mPickCancel"), toast: $m("mToast"),
     sheet: $m("mSheet"), grab: $m("mGrab"), body: $m("mBody"),
     picker: $m("mPicker"), pickerClose: $m("mPickerClose"), pickerTitle: $m("mPickerTitle"),
     pickerSearch: $m("mPickerSearch"), pickerList: $m("mPickerList"),
@@ -17,7 +17,9 @@
 
   let started = false, mapCtl = null;
   let userPos = null;              // [lat, lng] after "Locate me"
-  let state = "half", prevState = "half";
+  let state = "peek", prevState = "half";
+  let picking = false;
+  let peekY = 0;
   let vh = 0, fullH = 0, halfY = 0, y = 0;
   let detail = null;               // { it, color }
   let refs = [];                   // items behind data-i attributes
@@ -32,16 +34,19 @@
   }
 
   /* ---------- Bottom sheet geometry + drag ---------- */
+  const yFor = (st) => (st === "full" ? 0 : st === "peek" ? peekY : halfY);
   function measure() {
     vh = window.innerHeight;
     fullH = m.sheet.offsetHeight;
     halfY = Math.max(0, fullH - Math.round(vh * 0.52));
-    y = state === "full" ? 0 : halfY;
+    peekY = Math.max(halfY, fullH - 150);                         // only the handle and the From/To buttons show
+    y = yFor(state);
   }
   function apply() {
     m.sheet.style.transform = `translateY(${y}px)`;
     m.sheet.classList.toggle("full", state === "full");
     m.sheet.classList.toggle("half", state !== "full");
+    m.sheet.classList.toggle("peek", state === "peek");
     const top = vh - fullH + y;
     m.app.style.setProperty("--sheet-top", top + "px");
     m.locate.classList.toggle("hide", top < vh * 0.3);
@@ -49,7 +54,7 @@
   }
   function snap(next) {
     state = next;
-    y = state === "full" ? 0 : halfY;
+    y = yFor(state);
     apply();
   }
 
@@ -67,7 +72,7 @@
       drag.moved = true;
       m.sheet.classList.add("dragging");
     }
-    y = Math.min(halfY, Math.max(0, drag.startOff + dy));
+    y = Math.min(peekY, Math.max(0, drag.startOff + dy));
     apply();
     drag.s.push({ t: performance.now(), y: clientY });
     if (drag.s.length > 6) drag.s.shift();
@@ -80,7 +85,10 @@
     setTimeout(() => { suppressClick = false; }, 60);
     const a = d.s[0], b = d.s[d.s.length - 1];
     const v = (b.y - a.y) / Math.max(1, b.t - a.t);               // px per ms, negative = up
-    snap(Math.abs(v) > 0.4 ? (v < 0 ? "full" : "half") : (y < halfY / 2 ? "full" : "half"));
+    const order = ["full", "half", "peek"];
+    let i = order.reduce((best, st, k) => (Math.abs(y - yFor(st)) < Math.abs(y - yFor(order[best])) ? k : best), 0);
+    if (Math.abs(v) > 0.4) i = Math.max(0, Math.min(2, order.indexOf(state) + (v < 0 ? -1 : 1)));   // a flick moves one step
+    snap(order[i]);
   }
 
   function bindSheet() {
@@ -129,9 +137,10 @@
     m.body.addEventListener("touchend", touchDone);
     m.body.addEventListener("touchcancel", touchDone);
 
-    m.grab.addEventListener("click", () => snap(state === "full" ? "half" : "full"));
+    const toggleSheet = () => snap(state === "half" ? "full" : "half");   // peek and full go to half
+    m.grab.addEventListener("click", toggleSheet);
     m.grab.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); snap(state === "full" ? "half" : "full"); }
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleSheet(); }
     });
   }
 
@@ -182,6 +191,12 @@
   }
 
   /* ---------- Map ---------- */
+  // True when we know where the person is and a stop is within reach: the map is then centred on them.
+  const nearUser = () => {
+    if (!userPos) return false;
+    const n = MAP.nearest(userPos, [...places.keys()]);
+    return !!n && n.km <= MAP.NEAR_KM;
+  };
   function updateMap() {
     if (!mapCtl || !places.size) return;
     const fromKey = el.from.value, toKey = el.to.value;
@@ -190,8 +205,9 @@
       places, fromKey, toKey, trip,
       color: detail ? detail.color : trip ? UI.colorOf(trip.name) : "#2563eb",
       // list: centre on the stop you wait at (zoomed in). bus open: fit that bus's whole route.
-      fitKey: detail ? fromKey + ">" + toKey + "#" + detail.it.bus.name + detail.it.stop.time : "list:" + fromKey,
+      fitKey: detail ? fromKey + ">" + toKey + "#" + detail.it.bus.name + detail.it.stop.time : "list:" + fromKey + (nearUser() ? ":u" : ""),
       focusZoom: detail ? 0 : 15,
+      centerUser: !detail && nearUser(),
       userPos,
     });
   }
@@ -240,8 +256,8 @@
   /* ---------- Search picker ---------- */
   function syncSearch() {
     const fromKey = el.from.value, toKey = el.to.value;
-    m.searchMain.textContent = toKey === ANY ? "Where to?" : "To " + places.get(toKey);
-    m.searchSub.textContent = fromKey ? "Waiting at " + places.get(fromKey) : "";
+    m.searchMain.textContent = "To Where";
+    m.searchSub.textContent = !fromKey ? "" : toKey === ANY ? "Waiting at " + places.get(fromKey) : places.get(fromKey) + " \u2192 " + places.get(toKey);
   }
 
   /* ---------- Stop picker (opened from the two buttons in the list header, or the search bar) ---------- */
@@ -273,7 +289,10 @@
       return;
     }
     let html = "";
-    if (pickWhich === "to") html += `<button type="button" class="m-row${toKey === ANY ? " cur" : ""}" data-k="${ANY}">Anywhere${toKey === ANY ? '<span class="tick">✓</span>' : ""}</button>`;
+    if (pickWhich === "to") {
+      html += `<button type="button" class="m-row" data-onmap="1">Choose on map</button>`;
+      if (toKey !== ANY) html += `<button type="button" class="m-row" data-k="${ANY}">Clear destination</button>`;
+    }
     if (pickWhich === "from") html += `<button type="button" class="m-row locate" data-locate="1">Use my location</button>`;
     if (userPos) {
       const near = all.map((k) => ({ k, d: MAP.km(userPos, MAP.coords()[k] || [0, 0]) })).filter((x) => MAP.coords()[x.k]).sort((a, b) => a.d - b.d).slice(0, 3);
@@ -294,6 +313,39 @@
     if (detail) closeDetail();
   }
 
+  // Tap a journey card: draw it on the map (rides, walks, where to change) and show the map.
+  function showJourney(card) {
+    const j = UI.journeyAt(+card.dataset.j);
+    m.body.querySelectorAll(".m-jy.sel").forEach((x) => x.classList.remove("sel"));
+    card.classList.add("sel");
+    if (!j) return;
+    snap("half");
+    mapCtl.showJourney(j);
+  }
+
+  /* ---------- Choose the destination by tapping a stop on the map ---------- */
+  function startPickOnMap() {
+    closePicker();
+    if (detail) closeDetail();
+    picking = true;
+    m.app.classList.add("picking");
+    m.pickBar.hidden = false;
+    mapCtl.fitAll && mapCtl.fitAll();
+  }
+  function endPickOnMap() {
+    picking = false;
+    m.app.classList.remove("picking");
+    m.pickBar.hidden = true;
+  }
+  function pickOnMap(key) {
+    if (key === el.from.value) { toast("That's where you're waiting. Tap another stop."); return; }
+    endPickOnMap();
+    el.to.value = key;
+    onSelectionChange();
+    snap("half");
+    toast("Going to " + places.get(key));
+  }
+
   /* ---------- Main update (called from app.js render) ---------- */
   function update() {
     if (!mq.matches) return;
@@ -308,7 +360,12 @@
   function start() {
     started = true;
     measure(); apply();
-    mapCtl = MAP.create(m.map, { labelZoom: 13, attribution: "topright", pad: { tl: [50, 90], br: [50, 50] } });
+    mapCtl = MAP.create(m.map, {
+      labelZoom: 13, attribution: "topright",
+      colorOf: UI.colorOf,
+      pad: () => ({ tl: [50, 90], br: [50, state === "peek" ? 170 : state === "half" ? Math.round(vh * 0.52) + 20 : 50] }),
+      onPinClick: (key) => { if (picking) pickOnMap(key); },
+    });
     MAP.whenReady(autoLocate);
     bindSheet();
 
@@ -318,9 +375,12 @@
       if (e.target.closest("[data-swap]")) { if (el.to.value !== ANY) { const a = el.from.value; el.from.value = el.to.value; el.to.value = a; onSelectionChange(); } return; }
       const pair = e.target.closest("[data-pair]");
       if (pair) { const [f, t2] = pair.dataset.pair.split("|"); el.from.value = f; el.to.value = t2; onSelectionChange(); return; }
+      const jy = e.target.closest("[data-j]");
+      if (jy) { showJourney(jy); return; }
       const t = e.target.closest("[data-i]");
       if (t && refs[t.dataset.i]) openDetail(refs[t.dataset.i]);
     });
+    document.addEventListener("busselection", () => mapCtl && mapCtl.clearJourney());
     m.body.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       const t = e.target.closest("[data-i]");
@@ -333,10 +393,12 @@
     m.pickerSearch.addEventListener("input", () => renderPickerList(m.pickerSearch.value));
     m.pickerList.addEventListener("click", (e) => {
       if (e.target.closest("[data-locate]")) { closePicker(); locateMe(); return; }
+      if (e.target.closest("[data-onmap]")) { startPickOnMap(); return; }
       const t = e.target.closest("[data-k]");
       if (t) choose(t.dataset.k);
     });
     m.locate.addEventListener("click", locateMe);
+    m.pickCancel.addEventListener("click", endPickOnMap);
     m.themeBtn.addEventListener("click", () => {
       const order = ["light", "system", "dark", "glass"], cur = window.themeUI.get();
       window.themeUI.set(order[(order.indexOf(cur) + 1) % order.length]);

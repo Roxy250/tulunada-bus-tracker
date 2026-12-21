@@ -86,8 +86,8 @@
   .d-wx-to { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 
   .d-locate {
-    position: absolute; z-index: 5; right: 10px; top: 112px; width: 34px; height: 34px; padding: 0;
-    display: grid; place-items: center; color: #2563eb; border-radius: 8px; cursor: pointer;
+    position: absolute; z-index: 5; right: 14px; top: 14px; width: 40px; height: 40px; padding: 0;
+    display: grid; place-items: center; color: #2563eb; border-radius: 12px; cursor: pointer;
   }
 
   .d-stats {

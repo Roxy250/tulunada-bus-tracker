@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="description" content="Tulunada Bus Tracker - Live timings between Mangalore, Karkala and Udupi.">
+  <title>Tulunada Bus Tracker</title>
+  <style>
+    :root{
+      --bg:#f8fafc; --card:#ffffff; --accent:#2563eb; --danger:#dc2626; --success:#16a34a;
+      --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --maxw:600px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:var(--bg); color:var(--text); padding:20px; display:flex; justify-content:center;
+    }
+    .app-container{width:100%; max-width:var(--maxw);}
+    
+    /* Header */
+    header{display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;}
+    h1{margin:0; font-size:1.25rem; font-weight:800; color:var(--accent);}
+    .live-dot{display:inline-block; width:8px; height:8px; background:var(--danger); border-radius:50%; margin-left:6px; animation:pulse 1.5s infinite;}
+    
+    /* Clock Card */
+    .clock-card{
+      background:linear-gradient(135deg, #2563eb, #1d4ed8); color:white;
+      padding:16px 20px; border-radius:16px; box-shadow:0 10px 25px -5px rgba(37,99,235,0.4);
+      display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;
+    }
+    .time-large{font-size:2rem; font-weight:700; line-height:1;}
+    .date-small{opacity:0.8; font-size:0.85rem; margin-top:4px;}
+
+    /* Controls */
+    .filters{background:var(--card); padding:16px; border-radius:16px; border:1px solid var(--border); margin-bottom:20px; box-shadow:0 4px 6px -1px rgba(0,0,0,0.02);}
+    .form-group{margin-bottom:12px;}
+    .form-group:last-child{margin-bottom:0;}
+    label{display:block; font-size:0.75rem; font-weight:600; text-transform:uppercase; color:var(--muted); margin-bottom:6px;}
+    select{
+      width:100%; padding:10px; border-radius:8px; border:1px solid var(--border);
+      background:var(--bg); font-size:1rem; color:var(--text); outline:none;
+    }
+    select:focus{border-color:var(--accent); ring:2px solid var(--accent);}
+
+    /* List */
+    .list-header{display:flex; justify-content:space-between; align-items:end; margin-bottom:10px; padding:0 4px;}
+    .list-title{font-size:0.9rem; font-weight:600;}
+    .refresh-btn{background:none; border:none; color:var(--accent); font-size:0.85rem; cursor:pointer; font-weight:600;}
+    
+    .bus-card{
+      background:var(--card); padding:14px; border-radius:12px; margin-bottom:10px;
+      border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;
+      transition:transform 0.1s;
+    }
+    .bus-card:active{transform:scale(0.98);}
+    .bus-info{display:flex; flex-direction:column; gap:4px;}
+    .bus-name{font-weight:700; font-size:1rem;}
+    .bus-route{font-size:0.8rem; color:var(--muted); display:flex; align-items:center; gap:4px;}
+    .bus-time{text-align:right;}
+    .arrival-time{font-size:1.25rem; font-weight:700;}
+    .time-remaining{font-size:0.8rem; font-weight:500; color:var(--success); background:#dcfce7; padding:2px 8px; border-radius:99px; display:inline-block; margin-top:4px;}
+    
+    /* Urgency Styles */
+    .urgent .time-remaining{background:#fee2e2; color:var(--danger);}
+    .urgent .arrival-time{color:var(--danger);}
+
+    .empty-state{text-align:center; padding:40px 20px; color:var(--muted); font-size:0.9rem;}
+    footer{text-align:center; margin-top:40px; font-size:0.75rem; color:var(--muted);}
+
+    @keyframes pulse{ 0%{opacity:1} 50%{opacity:0.4} 100%{opacity:1} }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <h1>Tulunada Bus<span class="live-dot"></span></h1>
+  </header>
+
+  <div class="clock-card">
+    <div>
+      <div class="time-large" id="clockTime">--:--</div>
+      <div class="date-small" id="clockDate">Loading...</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:0.8rem; opacity:0.8">Mangalore Region</div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="form-group">
+      <label for="routeFilter">Direction / Filter</label>
+      <select id="routeFilter">
+        <option value="all">All Directions</option>
+        <option value="mangalore_karkala">Mangalore to Karkala</option>
+        <option value="karkala_mangalore">Karkala to Mangalore</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="stopSelect">My Bus Stop</label>
+      <select id="stopSelect">
+        <option value="">Loading data...</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="list-header">
+    <div class="list-title" id="listTitle">Upcoming Buses</div>
+    <button class="refresh-btn" id="refreshBtn">Refresh</button>
+  </div>
+
+  <div id="busList">
+    <div class="empty-state">Loading schedules...</div>
+  </div>
+
+  <footer>
+    Data Source: Community CSV<br>
+    Updated: <span id="lastUpdated">--</span>
+  </footer>
+</div>
+
+<script>
+  // CONFIGURATION
+  // Use the raw link to your CSV
+  const CSV_URL = "https://raw.githubusercontent.com/Roxy250/tulunada-bus-tracker/refs/heads/main/Bus%20Tracker%20-%20Manglore%20-%20Karkala.csv";
+  
+  // STATE
+  let allBusData = [];
+  let stopColumns = [];
+  
+  // DOM ELEMENTS
+  const els = {
+    clockTime: document.getElementById('clockTime'),
+    clockDate: document.getElementById('clockDate'),
+    stopSelect: document.getElementById('stopSelect'),
+    routeFilter: document.getElementById('routeFilter'),
+    busList: document.getElementById('busList'),
+    refreshBtn: document.getElementById('refreshBtn'),
+    lastUpdated: document.getElementById('lastUpdated')
+  };
+
+  // --- CLOCK ---
+  function updateClock() {
+    const now = new Date();
+    els.clockTime.textContent = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    els.clockDate.textContent = now.toLocaleDateString([], {weekday: 'long', month: 'short', day: 'numeric'});
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // --- PARSER ---
+  function parseCSV(text) {
+    const rows = text.split(/\r?\n/).map(r => r.trim());
+    if (rows.length < 2) return;
+
+    // 1. Extract Headers (Row 0)
+    const headers = rows[0].split(',').map(h => h.trim().toLowerCase());
+    
+    // 2. Identify Stop Columns (exclude meta columns)
+    const metaCols = ['bus_name', 'source', 'destination', 'departure_time', 'arrival_time', 'from', 'to'];
+    stopColumns = headers.filter(h => h && !metaCols.includes(h));
+
+    // 3. Parse Data Rows
+    const data = [];
+    for (let i = 1; i < rows.length; i++) {
+      // Handle commas inside quotes or empty trailing commas
+      const cells = rows[i].split(',');
+      if (cells.length < 2) continue; // Skip empty rows
+
+      const rowObj = {};
+      headers.forEach((h, index) => {
+        rowObj[h] = cells[index] ? cells[index].trim() : "";
+      });
+      
+      // Basic validation: must have a bus name
+      if (rowObj.bus_name) {
+        data.push(rowObj);
+      }
+    }
+    allBusData = data;
+    populateStopSelect();
+    renderBuses();
+  }
+
+  // --- INITIALIZATION ---
+  function populateStopSelect() {
+    const currentVal = els.stopSelect.value;
+    els.stopSelect.innerHTML = '';
+    
+    stopColumns.forEach(stop => {
+      // Capitalize for display
+      const display = stop.charAt(0).toUpperCase() + stop.slice(1);
+      const opt = document.createElement('option');
+      opt.value = stop;
+      opt.textContent = display;
+      els.stopSelect.appendChild(opt);
+    });
+
+    // Default to 'departure_time' if valid, or first stop
+    if(stopColumns.includes('departure_time')) els.stopSelect.value = 'departure_time';
+    else if(stopColumns.length > 0) els.stopSelect.value = stopColumns[0];
+    
+    // Restore selection if possible
+    if(currentVal && stopColumns.includes(currentVal)) els.stopSelect.value = currentVal;
+  }
+
+  // --- LOGIC ---
+  function getBusTimeDate(timeStr) {
+    if (!timeStr || !timeStr.includes(':')) return null;
+    
+    const now = new Date();
+    const [h, m] = timeStr.split(':').map(Number);
+    const busDate = new Date(now);
+    busDate.setHours(h, m, 0, 0);
+
+    // Handle wrap-around (e.g., it's 23:50, bus is at 00:10 next day)
+    // If bus time is more than 12 hours ago, assume it's tomorrow
+    const diffMin = (busDate - now) / 60000;
+    if (diffMin < -720) { // 12 hours ago
+       busDate.setDate(busDate.getDate() + 1);
+    }
+    // If bus time is more than 12 hours ahead (unlikely for bus routes usually), keep it
+    
+    return busDate;
+  }
+
+  function renderBuses() {
+    const selectedStop = els.stopSelect.value;
+    const filterDir = els.routeFilter.value;
+    const now = new Date();
+    
+    els.busList.innerHTML = '';
+
+    if (!selectedStop) {
+      els.busList.innerHTML = '<div class="empty-state">Select a bus stop to begin.</div>';
+      return;
+    }
+
+    let upcoming = [];
+
+    allBusData.forEach(bus => {
+      // 1. Filter by Route Direction
+      const source = (bus.source || "").toLowerCase();
+      const dest = (bus.destination || "").toLowerCase();
+      
+      if (filterDir === 'mangalore_karkala') {
+        if (!source.includes('mangalore') && !dest.includes('karkala')) return;
+      }
+      if (filterDir === 'karkala_mangalore') {
+        if (!source.includes('karkala') && !dest.includes('mangalore')) return;
+      }
+
+      // 2. Get Time for Selected Stop
+      // Fallback: If selected stop is empty for this bus, check if it's the 'Source' (departure_time)
+      let timeStr = bus[selectedStop];
+      
+      // UX Fix: If user selects "Mangalore" (which isn't a column, but is a source), map to departure_time
+      if (!timeStr && selectedStop === 'mangalore' && source.includes('mangalore')) {
+          timeStr = bus.departure_time;
+      }
+      
+      if (!timeStr) return; // Bus doesn't stop here or data missing
+
+      const busDate = getBusTimeDate(timeStr);
+      if (!busDate) return;
+
+      const diffMs = busDate - now;
+      // Only show buses in future or departing just now (within last 2 mins)
+      if (diffMs > -120000) { 
+        upcoming.push({
+          data: bus,
+          date: busDate,
+          diffMs: diffMs
+        });
+      }
+    });
+
+    // Sort by time
+    upcoming.sort((a, b) => a.diffMs - b.diffMs);
+
+    // Show top 20
+    if (upcoming.length === 0) {
+      els.busList.innerHTML = `<div class="empty-state">No upcoming buses found for ${selectedStop} in this direction.<br><small>(Check if the CSV has time data for this stop)</small></div>`;
+      return;
+    }
+
+    upcoming.slice(0, 20).forEach(item => {
+      const minutes = Math.floor(item.diffMs / 60000);
+      let timeDisplay = minutes < 1 ? "Now" : `${minutes} min`;
+      if (minutes >= 60) {
+        const h = Math.floor(minutes / 60);
+        const m = minutes % 60;
+        timeDisplay = `${h}h ${m}m`;
+      }
+
+      const isUrgent = minutes < 10 && minutes >= 0;
+      
+      const card = document.createElement('div');
+      card.className = `bus-card ${isUrgent ? 'urgent' : ''}`;
+      card.innerHTML = `
+        <div class="bus-info">
+          <div class="bus-name">${item.data.bus_name}</div>
+          <div class="bus-route">
+            <span>${item.data.source || '?'}</span> ➝ <span>${item.data.destination || '?'}</span>
+          </div>
+        </div>
+        <div class="bus-time">
+          <div class="arrival-time">${item.data[selectedStop] || item.data.departure_time}</div>
+          <div class="time-remaining">${timeDisplay}</div>
+        </div>
+      `;
+      els.busList.appendChild(card);
+    });
+  }
+
+  // --- DATA FETCHING ---
+  function fetchData() {
+    els.refreshBtn.textContent = '...';
+    fetch(CSV_URL + '?t=' + new Date().getTime()) // Prevent caching
+      .then(res => {
+        if(!res.ok) throw new Error("Network error");
+        return res.text();
+      })
+      .then(text => {
+        parseCSV(text);
+        els.lastUpdated.textContent = new Date().toLocaleTimeString();
+        els.refreshBtn.textContent = 'Refresh';
+      })
+      .catch(err => {
+        console.error(err);
+        els.busList.innerHTML = '<div class="empty-state" style="color:var(--danger)">Failed to load data.</div>';
+        els.refreshBtn.textContent = 'Retry';
+      });
+  }
+
+  // Events
+  els.stopSelect.addEventListener('change', renderBuses);
+  els.routeFilter.addEventListener('change', renderBuses);
+  els.refreshBtn.addEventListener('click', fetchData);
+
+  // Start
+  fetchData();
+  
+  // Auto-refresh UI every minute (to update "min remaining")
+  setInterval(renderBuses, 60000);
+
+</script>
+</body>
+</html>

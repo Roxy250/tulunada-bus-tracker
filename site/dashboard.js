@@ -221,6 +221,7 @@
     mapCtl = MAP.create(d.map, {
       labelZoom: 11, zoomControl: false, attribution: "bottomright",
       pad: mapPad,
+      colorOf: UI.colorOf,
       onPinClick: showPin,
     });
     MAP.onData(() => { if (buses.length) { refresh(true); } });
@@ -228,6 +229,13 @@
     d.body.addEventListener("click", (e) => {
       const pair = e.target.closest("[data-pair]");
       if (pair) { const [f, t2] = pair.dataset.pair.split("|"); el.from.value = f; el.to.value = t2; onSelectionChange(); return; }
+      const jy = e.target.closest("[data-j]");
+      if (jy) {
+        d.body.querySelectorAll(".m-jy.sel").forEach((x) => x.classList.remove("sel"));
+        jy.classList.add("sel");
+        mapCtl.showJourney(UI.journeyAt(+jy.dataset.j));
+        return;
+      }
       const t = e.target.closest("[data-i]");
       if (t && refs[t.dataset.i]) openDetail(refs[t.dataset.i]);
     });
@@ -254,6 +262,7 @@
 
     window.addEventListener("popstate", () => { if (detail) closeDetail(); });
     window.addEventListener("resize", () => { if (mq.matches) mapCtl.invalidate(); });
+    document.addEventListener("busselection", () => mapCtl && mapCtl.clearJourney());
     document.addEventListener("themechange", () => { if (!mq.matches) return; mapCtl.invalidate(); setTimeout(() => { mapCtl.invalidate(); refresh(false); }, 50); });
   }
 
